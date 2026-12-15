@@ -169,11 +169,11 @@ def v13_checks(ok_check) -> None:
              "손상 시 백업 JSON 복원 유틸(restoreStateFromBackup)")
     ok_check(re.search(r"var CHUNK_SIZE = 2500;", gs) is not None, "CHUNK_SIZE 2,500자")
 
-    # 5) 버전 (v1.5에서 올림)
-    ok_check("dalbit-v1.5.0" in sw, "서비스워커 캐시 dalbit-v1.5.0")
-    ok_check("달빛 노트 v1.5" in html, "앱 하단 버전 v1.5")
-    ok_check("v1.5" in readme.split("\n")[5] if len(readme.split("\n")) > 5 else False,
-             "README 머리말 v1.5", readme.split("\n")[5] if len(readme.split("\n")) > 5 else "")
+    # 5) 버전 (v1.6에서 올림)
+    ok_check("dalbit-v1.6.0" in sw, "서비스워커 캐시 dalbit-v1.6.0")
+    ok_check("달빛 노트 v1.6" in html, "앱 하단 버전 v1.6")
+    ok_check("v1.6" in readme.split("\n")[5] if len(readme.split("\n")) > 5 else False,
+             "README 머리말 v1.6", readme.split("\n")[5] if len(readme.split("\n")) > 5 else "")
 
 
 def v14_checks(ok_check) -> None:
@@ -234,6 +234,48 @@ def v15_checks(ok_check) -> None:
     ok_check(not any(n in html for n in REAL_NAMES), "index.html 에 실명이 없다")
 
 
+def v16_checks(ok_check) -> None:
+    """v1.6 — 상단 수동 새로고침(↻) 버튼."""
+    html = read(ROOT / "index.html")
+    sw = read(ROOT / "sw.js")
+    readme = read(ROOT / "README_SETUP.md")
+
+    # 1) 버튼이 헤더(테마 버튼 옆)에 있고 기본은 숨김
+    ok_check(
+        re.search(r'<button class="icon-btn" id="btnRefresh" title="새로고침" aria-label="새로고침" hidden>↻</button>', html) is not None,
+        "헤더에 ↻ 새로고침 버튼(hidden)이 있다",
+    )
+    theme_at = html.find('id="btnTheme"')
+    refresh_at = html.find('id="btnRefresh"')
+    ok_check(0 <= theme_at < refresh_at, "새로고침 버튼이 테마 버튼 바로 뒤에 있다")
+    ok_check(".icon-btn[hidden] { display: none; }" in html, "hidden 아이콘 버튼은 숨기는 CSS 가 있다")
+
+    # 2) 클라우드 모드에서만 노출
+    ok_check("function updateRefreshBtn()" in html, "updateRefreshBtn() 가 있다")
+    ok_check("b.hidden = !S.cloud;" in html, "버튼 노출은 S.cloud 로만 결정된다")
+    ok_check(re.search(r"function setSync\(text, kind\) \{\s*updateRefreshBtn\(\);" , html) is not None,
+             "클라우드/로컬 전환(setSync)마다 버튼 노출을 갱신한다")
+
+    # 3) 클릭 → 수동 조회(토스트 피드백) / 자동 조회는 조용히
+    ok_check("$('btnRefresh').addEventListener('click', manualRefresh);" in html, "버튼 클릭이 manualRefresh 에 연결됨")
+    ok_check("function manualRefresh()" in html, "manualRefresh() 가 있다")
+    ok_check("refresh({ manual: true });" in html, "수동 조회는 refresh({manual:true}) 로 들어간다")
+    ok_check("if (!document.hidden) refresh();" in html, "25초 자동 조회는 인자 없이 refresh() 로 남아 있다")
+    ok_check("if (manual) toast('최신 기록을 불러왔어요');" in html, "수동 성공 토스트")
+    ok_check("if (manual) toast('오프라인 상태예요 · 이 기기 기록을 보여 드려요');" in html, "수동 오프라인 토스트")
+    ok_check("toast('변경분을 먼저 올릴게요 · 잠시 후 다시 눌러 주세요');" in html and "flush();" in html,
+             "대기 중인 변경분은 flush() 를 먼저 시도한다")
+    ok_check("if (refreshBusy || S.flushing) { toast('지금 동기화 중이에요 · 잠시만 기다려 주세요'); return; }" in html,
+             "동기화 중 클릭은 잠시 안내")
+    ok_check(re.search(r"function refresh\(opts\) \{[\s\S]*?apiPull\(\)\.then", html) is not None,
+             "조회는 refresh() 안의 apiPull() 한 곳을 거친다")
+
+    # 4) 버전 표기
+    ok_check("var CACHE = 'dalbit-v1.6.0';" in sw, "서비스워커 캐시 dalbit-v1.6.0")
+    ok_check("달빛 노트 v1.6" in html, "앱 하단 버전 v1.6")
+    ok_check("v1.6 (7차 · 수동 새로고침)" in readme, "README 머리말 v1.6 안내")
+
+
 def static_checks() -> bool:
     """문자열·파일 수준 점검 (탭 제목·매니페스트 프라이버시, 면책 문구, 버전)"""
     html = read(ROOT / "index.html")
@@ -282,7 +324,7 @@ def static_checks() -> bool:
     check("issue_token" in html, "세션 토큰 발급 요청 사용")
     check("pinHash" in html, "기기별 PIN 해시 사용")
     check(re.search(r"S\.cfg\.pin\s*=", html) is None, "PIN 평문을 설정에 저장하는 코드 없음")
-    check("dalbit-v1.5" in sw, "서비스워커 캐시 버전 갱신", sw.split("\n")[4] if len(sw.split("\n")) > 4 else "")
+    check("dalbit-v1.6" in sw, "서비스워커 캐시 버전 갱신", sw.split("\n")[4] if len(sw.split("\n")) > 4 else "")
 
     # 실명·PIN URL 노출 정적 검사 (v1.2)
     name_leak_checks(check)
@@ -293,6 +335,8 @@ def static_checks() -> bool:
     v14_checks(check)
     # v1.5 오프라인 잠금(fail-closed) 정적 검사
     v15_checks(check)
+    # v1.6 수동 새로고침(↻) 정적 검사
+    v16_checks(check)
 
     print(f"\n정적 검사: {'통과' if ok else '실패'}\n")
     return ok

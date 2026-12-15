@@ -146,6 +146,17 @@ t('부팅하면 로컬 모드로 뜨고 렌더링 예외가 없다', function ()
   eq($id('noteEmpty').hidden, false, '메모 없음 안내 표시');
 });
 
+t('로컬 모드에서는 새로고침(↻) 버튼이 숨는다 (v1.6)', function () {
+  eq($id('btnRefresh').hidden, true, '로컬 모드는 새로 받을 것이 없어 숨긴다');
+});
+
+t('로컬 모드에서 ↻ 를 눌러도 서버를 찾지 않고 안내만 한다 (v1.6)', function () {
+  var toastEl = document.getElementById('toast');
+  toastEl.textContent = '';
+  fire($id('btnRefresh'), 'click');
+  eq(toastEl.textContent, '로컬 모드에서는 이 기기 기록만 써요', '토스트: ' + toastEl.textContent);
+});
+
 t('코드가 찾는 DOM id 가 모두 index.html 에 있다', function () {
   var ids = {};
   (typeof HTML_IDS !== 'undefined' ? HTML_IDS : []).forEach(function (i) { ids[i] = 1; });

@@ -470,6 +470,7 @@
     </div>
     <div class="top-actions">
       <button class="icon-btn" id="btnTheme" title="테마 바꾸기" aria-label="테마 바꾸기">◐</button>
+      <button class="icon-btn" id="btnRefresh" title="새로고침" aria-label="새로고침" hidden>↻</button>
       <button class="icon-btn" id="btnLock" title="잠그기" aria-label="잠그기" hidden>🔒</button>
       <button class="icon-btn" id="btnSettings" title="설정" aria-label="설정">⚙️</button>
     </div>
@@ -664,7 +665,7 @@
   <div class="btn-row">
     <button class="btn sm btn-ghost" id="setClose">닫기</button>
   </div>
-  <p class="info-line">달빛 노트 v1.5 · 기록은 사용자의 기기와 본인 Google 계정에만 저장됩니다.</p>
+  <p class="info-line">달빛 노트 v1.6 · 기록은 사용자의 기기와 본인 Google 계정에만 저장됩니다.</p>
 </div>
 
 <!-- ===================== 잠금 화면 ===================== -->
@@ -1465,10 +1466,26 @@
     });
   }
 
-  function refresh() {
-    if (!S.cloud || S.pending.length || S.flushing) return;
-    if (lockedOut()) return; // 잠금 중 자동 조회는 PIN 실패 횟수만 축내므로 쉰다
+  /* refresh({manual:true}) 는 상단 ↻ 버튼에서 부른다.
+     25초 자동 조회는 토스트를 띄우지 않고, 사용자가 직접 누른 조회만 결과를 알린다 (v1.6). */
+  var refreshBusy = false;
+  function refresh(opts) {
+    var manual = !!(opts && opts.manual);
+    if (!S.cloud) {
+      if (manual) toast('로컬 모드에서는 이 기기 기록만 써요');
+      return;
+    }
+    if (S.pending.length || S.flushing) {
+      if (manual) toast('변경분을 올리는 중이에요 · 잠시 후 다시 눌러 주세요');
+      return;
+    }
+    if (lockedOut()) { // 잠금 중 자동 조회는 PIN 실패 횟수만 축내므로 쉰다
+      if (manual) toast('PIN을 먼저 입력해 주세요');
+      return;
+    }
+    if (manual) refreshBusy = true;
     apiPull().then(function (res) {
+      if (manual) refreshBusy = false;
       if (!res || !res.ok) {
         if (res && res.error === 'pin_required') {
           S.cfg.token = ''; // 무효가 된 기기 토큰은 버린다
@@ -1476,19 +1493,23 @@
           S.pinSet = true;
           saveCfg();
           setSync('PIN 필요', 'off');
+          if (manual) toast('PIN을 다시 입력해 주세요');
           return;
         }
         if (res && res.error === 'pin_locked') {
           S.pinSet = true;
           saveCfg();
           setSync('PIN 잠금', 'off');
+          if (manual) toast('PIN 잠금 중이에요 · 잠시 후 다시 시도해 주세요');
           return;
         }
         if (res && res.error === 'state_corrupted') {
           // 서버 저장소를 읽지 못했다 — 자동 저장이 일어나지 않게 기다리기만 한다
           setSync('서버 기록 읽기 오류 · 이 기기 기록 사용', 'off');
+          if (manual) toast('서버 기록을 읽지 못했어요 · 이 기기 기록을 보여 드려요');
           return;
         }
+        if (manual) toast('새로고침하지 못했어요 · 잠시 후 다시 시도해 주세요');
         return;
       }
       if (res.state) {
@@ -1499,9 +1520,36 @@
         if (JSON.stringify(S.state) !== before) render();
       }
       setTimeSync();
+      if (manual) toast('최신 기록을 불러왔어요');
     }).catch(function () {
+      if (manual) refreshBusy = false;
       setSync('오프라인 · 이 기기 기록 사용 중', 'off');
+      if (manual) toast('오프라인 상태예요 · 이 기기 기록을 보여 드려요');
     });
+  }
+
+  /* 상단 ↻ — 자동 조회와 달리 결과를 화면에 알린다 (v1.6) */
+  function manualRefresh() {
+    if (!S.cloud) { toast('로컬 모드에서는 이 기기 기록만 써요'); return; }
+    if (refreshBusy || S.flushing) { toast('지금 동기화 중이에요 · 잠시만 기다려 주세요'); return; }
+    if (S.pending.length) {
+      // 아직 서버에 못 올린 변경분이 있다 → 먼저 올리고, 끝난 뒤 다시 누르면 최신 기록을 받는다
+      toast('변경분을 먼저 올릴게요 · 잠시 후 다시 눌러 주세요');
+      flush();
+      return;
+    }
+    if (navigator.onLine === false) {
+      setSync('오프라인 · 이 기기 기록 사용 중', 'off');
+      toast('오프라인 상태예요 · 이 기기 기록을 보여 드려요');
+      return;
+    }
+    refresh({ manual: true });
+  }
+
+  /* ↻ 버튼은 클라우드 모드에서만 보인다 — 로컬 모드는 새로 받을 것이 없다 (v1.6) */
+  function updateRefreshBtn() {
+    var b = $('btnRefresh');
+    if (b) b.hidden = !S.cloud;
   }
 
   function setTimeSync() {
@@ -1510,6 +1558,7 @@
   }
 
   function setSync(text, kind) {
+    updateRefreshBtn(); // 클라우드/로컬 전환은 모두 이 함수를 거친다 (v1.6)
     var line = $('syncLine');
     var dot = $('syncDot');
     if (!line || !dot) return;
@@ -2128,6 +2177,7 @@
         S.pinSet = true;
         S.cfg.pinSet = true;
         saveCfg();
+        updateRefreshBtn();
         $('setSyncInfo').textContent = '연결됨 · PIN이 필요한 상태예요';
         closeSettings();
         showLock('PIN 4자리를 입력해 주세요');
@@ -2138,6 +2188,7 @@
       var emptyCloud = isEmptyState(res.state);
       absorb(res);
       closeSettings();
+      updateRefreshBtn();
       if (emptyCloud && !isEmptyState(localSnap)) {
         S.pendingLocal = localSnap;
         showImportBanner(localSnap);
@@ -2165,6 +2216,7 @@
     saveCfg();
     S.cloud = false;
     setSync('로컬 모드', '');
+    updateRefreshBtn();
     $('setSyncInfo').textContent = '연결을 끊었어요. 이 기기 기록은 그대로 남아 있어요.';
     toast('클라우드 연결을 해제했어요');
   }
@@ -2254,6 +2306,7 @@
    * ========================================================================== */
   function bindUI() {
     $('btnTheme').addEventListener('click', cycleTheme);
+    $('btnRefresh').addEventListener('click', manualRefresh);
     $('btnSettings').addEventListener('click', openSettings);
     $('btnLock').addEventListener('click', function () {
       if (!S.pinSet) { toast('먼저 설정에서 PIN을 만들어 주세요'); return; }

@@ -85,6 +85,52 @@ t('연결 확인 응답으로 상태와 rev 를 받아온다', function () {
   eq(posted.length, 0, 'GET 은 POST 로 기록되지 않음');
 });
 
+/* ---------------------------------------------------------------------------
+ *  ↻ 수동 새로고침 (v1.6)
+ *  — 클라우드 모드에서만 보이고, 누르면 25초 자동 조회를 기다리지 않고 바로 apiPull 한다.
+ *  — 사용자가 직접 누른 조회만 토스트로 결과를 알린다(자동 조회는 조용히).
+ * ------------------------------------------------------------------------- */
+//@@
+t('클라우드에 연결되면 상단 새로고침(↻) 버튼이 보인다 (v1.6)', function () {
+  eq($id('btnRefresh').hidden, false, '버튼 표시 (S.cloud)');
+});
+
+getCalls = 0;
+$id('toast').textContent = '';
+fire($id('btnRefresh'), 'click');
+//@@
+t('↻ 를 누르면 바로 조회(GET)해서 최신 기록 토스트로 알린다 (v1.6)', function () {
+  eq(getCalls, 1, 'GET ' + getCalls + '회 (25초를 기다리지 않음)');
+  eq($id('toast').textContent, '최신 기록을 불러왔어요', '토스트: ' + $id('toast').textContent);
+  eq($id('syncLine').textContent.indexOf('동기화됨'), 0, '상태 표시: ' + $id('syncLine').textContent);
+  eq($id('btnRefresh').hidden, false, '조회 뒤에도 버튼은 그대로');
+});
+
+/* 화면으로 돌아오면 자동 조회 — 이때는 토스트가 뜨면 안 된다 */
+$id('toast').textContent = '자동 조회 전 토스트';
+var getCallsBeforeAuto = getCalls;
+document.hidden = false;
+(docEv['visibilitychange'] || []).forEach(function (f) { f({}); });
+//@@
+t('자동 조회는 조용히 동작한다 — 토스트 없음 (v1.6)', function () {
+  eq(getCalls, getCallsBeforeAuto + 1, '자동 GET 1회: ' + getCalls);
+  eq($id('toast').textContent, '자동 조회 전 토스트', '토스트 그대로: ' + $id('toast').textContent);
+});
+
+/* 오프라인이 됐을 때 ↻ */
+var onlineFetch = fetch;
+var pendingBeforeOffline = pending();
+$id('toast').textContent = '';
+fetch = function () { return Promise.reject(new Error('네트워크 없음')); };
+fire($id('btnRefresh'), 'click');
+fetch = onlineFetch;
+//@@
+t('오프라인이면 ↻ 는 오프라인 상태를 알리고 이 기기 기록을 그대로 보여 준다 (v1.6)', function () {
+  yes($id('toast').textContent.indexOf('오프라인 상태예요') >= 0, '안내: ' + $id('toast').textContent);
+  eq($id('syncLine').textContent.indexOf('오프라인'), 0, '상태 표시: ' + $id('syncLine').textContent);
+  eq(pending(), pendingBeforeOffline, '대기 큐는 건드리지 않는다');
+});
+
 // 충돌을 한 번 겪고 재시도에서 성공하는 상황
 postPlan = [{ ok: false, error: 'conflict', rev: 5, state: cloudState(5) }];
 $id('noteInput').value = '충돌 테스트';
@@ -169,10 +215,11 @@ function fireDoc(type) {
 }
 
 // 잠금 상태에서 자동 조회가 PIN 실패 횟수를 축내지 않는지
+var getCallsBeforeLockPoll = getCalls;
 (document.hidden = false), fireDoc('visibilitychange');
 //@@
 t('잠금 중 자동 조회는 서버에 아무것도 보내지 않는다', function () {
-  eq(getCalls, 1, 'GET 은 연결 확인 1회뿐: ' + getCalls);
+  eq(getCalls, getCallsBeforeLockPoll, 'GET 은 그대로 ' + getCalls + '회 (늘지 않음)');
   eq(posted.length, 1, 'POST 도 늘지 않음: ' + posted.length);
   yes(pending().length > 2, '대기 중인 기록은 그대로 남아 있다');
 });

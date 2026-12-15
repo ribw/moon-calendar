@@ -2,7 +2,7 @@
  * - 앱 화면(index.html 등)은 캐시에서 즉시 열고, 백그라운드에서 새 버전을 받아 둡니다.
  * - Apps Script 등 외부 도메인 요청은 절대 가로채지 않습니다.
  */
-var CACHE = 'dalbit-v1.5.0';
+var CACHE = 'dalbit-v1.6.0';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
