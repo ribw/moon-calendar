@@ -3,6 +3,12 @@
 두 사람이 **같은 기록을 두 폰에서** 보는 다이어리입니다.
 서버는 **본인 Google 계정의 Apps Script**에만 만들어지고, 돈은 들지 않습니다.
 
+> **v1.5 (6차 · 인스 검수 반영)** — 클라우드 모드에서 **'이 기기에서 기억'을 켜지 않은 기기**는 로컬에 토큰·PIN 해시가 없어
+> **오프라인일 때 PIN 을 검증할 수 없는데도 어떤 4자리나 넣으면 잠금이 풀리던 문제**를 고쳤습니다. 이제 그런 기기는
+> 오프라인에서 잠금을 유지하고 **'오프라인 상태예요 · 인터넷 연결 후 다시 시도해 주세요'** 로 안내합니다(fail-closed).
+> '이 기기에서 기억'을 켜 둔 기기(기억된 PIN 해시)와 로컬 전용 모드의 잠금 해제는 그대로 동작합니다.
+> 이번 변경은 **화면(index.html)·서비스워커 캐시 버전**만 바꿨으므로 **서버 재배포는 필요 없습니다**.
+>
 > **v1.4 (5차 · 최종 검수 2건)** — 기기 기록을 올릴 때(`import_state`) **올리는 주기에 오늘(KST) 이후 날짜가 하나라도 있으면
 > `future_date_not_allowed` 로 통째로 거부**합니다(미래 일정 메모인 `logs` 는 그대로 허용). 편집기 실행용
 > `restoreStateFromBackup()` 도 **저장과 같은 10초 락**을 잡고 복원하며, 복원되는 `rev` 는
@@ -221,7 +227,7 @@ pip install quickjs          # 한 번만
 python3 tests/run_tests.py
 ```
 
-결과(2026-12-15, v1.4 기준): **271개 검사 모두 통과**
+결과(2026-12-15, v1.5 기준): **285개 검사 모두 통과**
 
 - 문법 검사: `index.html` 인라인 스크립트, `apps_script.gs`
 - `Core 테스트` 70개: 윤년·월/연 경계, 평균 주기·기간, 예정일·배란·가임기, 종료 보정, 삭제, 정규화,
@@ -239,11 +245,14 @@ python3 tests/run_tests.py
 - `DOM 스모크 테스트` 29개: 부팅·달력 렌더, "오늘 생리 시작", 날짜 시트·컨디션·메모, 한 줄 메모,
   설정, PIN 잠금/해제, 테마 전환, 월 이동, 삭제, **중립 앱 이름·용량 표시·변동폭·미래 날짜 가드·백그라운드 재잠금,
   '가임기 외 (예측 참고)' 문구, 미래 날짜 메모 허용** — 코드가 찾는 DOM id가 HTML에 실제로 있는지까지 확인
-- `DOM 비동기(클라우드) 테스트` 10개: fetch 를 서버 응답 흉내로 바꿔 **연결 → 저장 → conflict 재시도(2회) →
+- `DOM 비동기(클라우드) 테스트` 16개: fetch 를 서버 응답 흉내로 바꿔 **연결 → 저장 → conflict 재시도(2회) →
   재시도 한도 초과 포기 → busy(503) 는 큐 유지 후 자동 재시도 → 미래 날짜 거부 안내 → pin_locked 잠금 안내 →
-  PIN 잠금 서버에서 잠금 해제(POST 본문)·주소에 PIN 미포함** 흐름을 Promise·타이머까지 실제로 돌려 확인
-- `정적 검사` 62개: 탭 제목/매니페스트/홈화면 이름에 민감 단어가 없는지, 면책 문구 원문, PIN 평문 저장 코드 부재,
-  서비스워커 캐시 버전(dalbit-v1.4.0), **공개 코드·문서·테스트에 실명 0건**, **GET URL 에 pin= 미포함·doGet 의 pin 미사용**,
+  PIN 잠금 서버에서 잠금 해제(POST 본문)·주소에 PIN 미포함 → 기억 켜기(토큰·해시만 저장) →
+  오프라인에서 기억된 PIN 은 열리고 틀린 PIN 은 잠금 유지 → 기억 끄기(토큰·해시 삭제) →
+  오프라인 + 기억 없는 기기는 어떤 4자리로도 잠금이 풀리지 않음(v1.5)** 흐름을 Promise·타이머까지 실제로 돌려 확인
+- `정적 검사` 70개: 탭 제목/매니페스트/홈화면 이름에 민감 단어가 없는지, 면책 문구 원문, PIN 평문 저장 코드 부재,
+  서비스워커 캐시 버전(dalbit-v1.5.0), **공개 코드·문서·테스트에 실명 0건**, **GET URL 에 pin= 미포함·doGet 의 pin 미사용**,
   POST auth/get_state 처리, resetPinLock 존재, '오늘' 버튼 nowrap,
-  **금지 문구(피임 가능일로 읽히는 표현) 0건, 주기 범위 21~45일 일치, busy/authGate_ ·baseRev ·future_date_not_allowed ·state_corrupted ·restoreStateFromBackup ·CHUNK_SIZE 2,500 ·v1.4 표기,
-  hasFutureCycle_/hasFutureCycle(import_state 미래일 거부), 복원 락·rev 단조 증가·dalbit_rev_v1**
+  **금지 문구(피임 가능일로 읽히는 표현) 0건, 주기 범위 21~45일 일치, busy/authGate_ ·baseRev ·future_date_not_allowed ·state_corrupted ·restoreStateFromBackup ·CHUNK_SIZE 2,500 ·v1.5 표기,
+  hasFutureCycle_/hasFutureCycle(import_state 미래일 거부), 복원 락·rev 단조 증가·dalbit_rev_v1,
+  오프라인 미기억 기기 잠금 유지(.catch 의 !hasLocalPin() 분기에 hideLock 없음·lockFail 있음)·기억된 PIN·로컬 PIN 경로 유지**

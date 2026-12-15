@@ -169,11 +169,11 @@ def v13_checks(ok_check) -> None:
              "손상 시 백업 JSON 복원 유틸(restoreStateFromBackup)")
     ok_check(re.search(r"var CHUNK_SIZE = 2500;", gs) is not None, "CHUNK_SIZE 2,500자")
 
-    # 5) 버전 (v1.4에서 올림)
-    ok_check("dalbit-v1.4.0" in sw, "서비스워커 캐시 dalbit-v1.4.0")
-    ok_check("달빛 노트 v1.4" in html, "앱 하단 버전 v1.4")
-    ok_check("v1.4" in readme.split("\n")[5] if len(readme.split("\n")) > 5 else False,
-             "README 머리말 v1.4", readme.split("\n")[5] if len(readme.split("\n")) > 5 else "")
+    # 5) 버전 (v1.5에서 올림)
+    ok_check("dalbit-v1.5.0" in sw, "서비스워커 캐시 dalbit-v1.5.0")
+    ok_check("달빛 노트 v1.5" in html, "앱 하단 버전 v1.5")
+    ok_check("v1.5" in readme.split("\n")[5] if len(readme.split("\n")) > 5 else False,
+             "README 머리말 v1.5", readme.split("\n")[5] if len(readme.split("\n")) > 5 else "")
 
 
 def v14_checks(ok_check) -> None:
@@ -209,6 +209,29 @@ def v14_checks(ok_check) -> None:
     # 3) 버전 표기
     ok_check("·  v1.4" in gs, "apps_script.gs 헤더 v1.4")
     ok_check("달빛 노트 백엔드 점검 (v1.4)" in gs, "setupCheck 점검 문구 v1.4")
+
+
+def v15_checks(ok_check) -> None:
+    """v1.5 (인스 검수 반영) — 오프라인 + 이 기기 기억 없는 기기는 잠금을 유지한다."""
+    html = read(ROOT / "index.html")
+
+    # 1) 예전 우회(오프라인이면 PIN 확인 없이 잠금 해제)가 사라졌다
+    ok_check("PIN 확인 없이 열었어요" not in html,
+             "오프라인에서 PIN 확인 없이 여는 안내 문구가 없다")
+    m = re.search(r"\} else if \(!hasLocalPin\(\)\) \{(.*?)\n        \} else \{", html, re.S)
+    body = m.group(1) if m else ""
+    ok_check(m is not None, "PIN 검증 .catch() 의 !hasLocalPin() 분기를 찾았다")
+    ok_check("hideLock()" not in body, "!hasLocalPin() 분기에서 잠금을 풀지 않는다", body.strip()[:200])
+    ok_check("lockFail(" in body, "!hasLocalPin() 분기에서 잠금을 유지(lockFail)한다", body.strip()[:200])
+    ok_check("오프라인 상태예요 · 인터넷 연결 후 다시 시도해 주세요" in html,
+             "오프라인 잠금 유지 안내 문구가 있다")
+
+    # 2) 정상 경로는 그대로: 기억된 PIN 해시(localPinOk) · 로컬 전용 모드
+    ok_check("if (localPinOk(pin)) {" in html, "기억된 PIN 해시로 여는 경로 유지")
+    ok_check("if (pin === String(S.state.settings.pin || '')) {" in html, "로컬 전용 PIN 경로 유지")
+
+    # 3) 공개 코드에 실명 0건 (v1.5에서도)
+    ok_check(not any(n in html for n in REAL_NAMES), "index.html 에 실명이 없다")
 
 
 def static_checks() -> bool:
@@ -259,7 +282,7 @@ def static_checks() -> bool:
     check("issue_token" in html, "세션 토큰 발급 요청 사용")
     check("pinHash" in html, "기기별 PIN 해시 사용")
     check(re.search(r"S\.cfg\.pin\s*=", html) is None, "PIN 평문을 설정에 저장하는 코드 없음")
-    check("dalbit-v1.4" in sw, "서비스워커 캐시 버전 갱신", sw.split("\n")[4] if len(sw.split("\n")) > 4 else "")
+    check("dalbit-v1.5" in sw, "서비스워커 캐시 버전 갱신", sw.split("\n")[4] if len(sw.split("\n")) > 4 else "")
 
     # 실명·PIN URL 노출 정적 검사 (v1.2)
     name_leak_checks(check)
@@ -268,6 +291,8 @@ def static_checks() -> bool:
     v13_checks(check)
     # v1.4 최종 검수 2건 정적 검사
     v14_checks(check)
+    # v1.5 오프라인 잠금(fail-closed) 정적 검사
+    v15_checks(check)
 
     print(f"\n정적 검사: {'통과' if ok else '실패'}\n")
     return ok

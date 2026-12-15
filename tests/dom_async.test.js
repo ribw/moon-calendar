@@ -240,4 +240,78 @@ t('잠금 해제 PIN 은 POST 본문(action:auth)으로만 나간다', function 
 //@@
 Date.now = realNow;
 
+/* ---------------------------------------------------------------------------
+ *  오프라인 잠금 (v1.5 · 인스 검수 반영)
+ *  클라우드 모드에서 '이 기기에서 기억'을 켜지 않은 기기는 로컬에 token/pinHash 가 없다.
+ *  이때 오프라인이면 서버가 PIN 을 확인해 줄 수 없으므로, 어떤 4자리를 넣어도
+ *  잠금이 풀리면 안 된다(예전에는 .catch() 의 !hasLocalPin() 분기에서 잠금이 풀렸다).
+ * ------------------------------------------------------------------------- */
+function cfgStore() { return JSON.parse(localStorage.getItem('dalbit.cfg.v1') || '{}'); }
+function lockShown() { return $id('lockScreen').hidden === false; }
+var NL = '네트워크 없음';
+function goOffline() { fetch = function () { return Promise.reject(new Error(NL)); }; }
+
+// 이 기기에서 기억 켜기 (온라인) → 기기에 세션 토큰 + PIN 해시가 남는다
+$id('rememberPin').checked = true;
+fire($id('rememberPin'), 'change');
+//@@
+t('이 기기에서 기억을 켜면 세션 토큰과 PIN 해시만 로컬에 남는다', function () {
+  var c = cfgStore();
+  eq(c.remember, true, 'remember');
+  yes(c.pinHash && String(c.pinHash).length > 10, 'pinHash: ' + c.pinHash);
+  eq(c.token, 'tok-test-secret-0001', '세션 토큰 저장: ' + c.token);
+  eq(c.pin, undefined, 'PIN 평문은 저장하지 않는다');
+});
+
+// 오프라인으로 바뀌고 사용자가 '잠그기'를 누른 뒤 틀린 PIN 을 넣는 상황
+goOffline();
+fire($id('btnLock'), 'click');
+'9999'.split('').forEach(function (k) { fire($id('keypad'), 'click', keyTarget(k)); });
+//@@
+t('오프라인 + 기억된 기기: 잠금 화면이 뜨고 틀린 PIN 은 잠금을 유지한다', function () {
+  eq(lockShown(), true, '잠금 화면 표시');
+  yes($id('lockMsg').textContent.indexOf('기억된 PIN') >= 0, '안내: ' + $id('lockMsg').textContent);
+  eq($id('lockMsg').textContent.indexOf('인터넷 연결 후'), -1, '기억된 PIN 기기에는 오프라인 안내를 쓰지 않는다');
+});
+
+'1234'.split('').forEach(function (k) { fire($id('keypad'), 'click', keyTarget(k)); });
+//@@
+t('오프라인 + 기억된 기기: 맞는 PIN 은 이 기기 기록으로 열린다', function () {
+  eq(lockShown(), false, '잠금 해제');
+  yes($id('syncLine').textContent.indexOf('이 기기 기록') >= 0, '상태 표시: ' + $id('syncLine').textContent);
+  yes($id('toast').textContent.indexOf('오프라인') >= 0, '안내: ' + $id('toast').textContent);
+});
+
+// '이 기기에서 기억'을 끔 → 로컬 token/pinHash 삭제 (서버가 PIN 을 확인할 수 없는 기기)
+$id('rememberPin').checked = false;
+fire($id('rememberPin'), 'change');
+//@@
+t('이 기기에서 기억을 끄면 토큰·PIN 해시가 지워진다', function () {
+  var c = cfgStore();
+  eq(c.remember, false, 'remember');
+  eq(c.token || '', '', '토큰 삭제: ' + c.token);
+  eq(c.pinHash || '', '', 'PIN 해시 삭제: ' + c.pinHash);
+});
+
+// 오프라인 + 기억 없음 → 어떤 4자리도 통과하지 못한다 (v1.5 핵심)
+goOffline();
+$id('syncLine').textContent = '';
+fire($id('btnLock'), 'click');
+'2468'.split('').forEach(function (k) { fire($id('keypad'), 'click', keyTarget(k)); });
+//@@
+t('오프라인 + 기억 없는 기기는 어떤 4자리로도 잠금이 풀리지 않는다 (v1.5)', function () {
+  eq(lockShown(), true, '잠금 유지 (예전에는 아무 PIN 이나 풀렸다)');
+  yes($id('lockMsg').textContent.indexOf('인터넷 연결 후') >= 0, '안내: ' + $id('lockMsg').textContent);
+  eq($id('syncLine').textContent, '오프라인 · PIN 확인 필요', '상태 표시: ' + $id('syncLine').textContent);
+  eq($id('toast').textContent.indexOf('PIN 확인 없이'), -1, 'PIN 확인 없이 열었다는 안내가 없다');
+});
+
+// 다른 PIN 을 넣어도 마찬가지 (입력값과 무관하게 잠금 유지)
+'1357'.split('').forEach(function (k) { fire($id('keypad'), 'click', keyTarget(k)); });
+//@@
+t('기억 없는 기기는 두 번째 PIN 도 통과시키지 않는다', function () {
+  eq(lockShown(), true, '잠금 유지');
+  yes($id('lockMsg').textContent.indexOf('인터넷 연결 후') >= 0, '안내 유지: ' + $id('lockMsg').textContent);
+});
+
 JSON.stringify(results);
