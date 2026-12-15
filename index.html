@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>달빛 노트</title>
+<!-- 프라이버시: 탭 제목·매니페스트·검색 노출에는 민감한 단어를 두지 않는다 -->
+<meta name="description" content="우리 둘만 보는 작은 기록 노트">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="달빛 노트">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fdf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17120f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  /* ===================== 디자인 토큰 ===================== */
+  :root {
+    --bg: #fdf9f5;
+    --bgGlow: #fdeee6;
+    --card: #fffefc;
+    --soft: #f6ece4;
+    --ink: #3a302c;
+    --muted: #93837a;
+    --line: #efe3d9;
+    --coral: #e37d68;
+    --coralInk: #b8563f;
+    --coralSoft: #fbe6df;
+    --sage: #7ba593;
+    --sageInk: #4f7a67;
+    --sageSoft: #e7f1ec;
+    --gold: #c99a45;
+    --goldSoft: #f8eeda;
+    --shadow: 0 10px 28px rgba(150, 110, 90, .10);
+    --shadowSoft: 0 4px 14px rgba(150, 110, 90, .07);
+  }
+  :root[data-theme="dark"] {
+    --bg: #17120f;
+    --bgGlow: #2a1c17;
+    --card: #221b18;
+    --soft: #2b2320;
+    --ink: #f1e7e1;
+    --muted: #a9998f;
+    --line: #352b26;
+    --coral: #ec9382;
+    --coralInk: #f3b3a5;
+    --coralSoft: #3b2723;
+    --sage: #93bda9;
+    --sageInk: #a9d2bf;
+    --sageSoft: #22302a;
+    --gold: #d9b06a;
+    --goldSoft: #362c1d;
+    --shadow: 0 10px 28px rgba(0, 0, 0, .45);
+    --shadowSoft: 0 4px 14px rgba(0, 0, 0, .3);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17120f;
+      --bgGlow: #2a1c17;
+      --card: #221b18;
+      --soft: #2b2320;
+      --ink: #f1e7e1;
+      --muted: #a9998f;
+      --line: #352b26;
+      --coral: #ec9382;
+      --coralInk: #f3b3a5;
+      --coralSoft: #3b2723;
+      --sage: #93bda9;
+      --sageInk: #a9d2bf;
+      --sageSoft: #22302a;
+      --gold: #d9b06a;
+      --goldSoft: #362c1d;
+      --shadow: 0 10px 28px rgba(0, 0, 0, .45);
+      --shadowSoft: 0 4px 14px rgba(0, 0, 0, .3);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+      "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(900px 420px at 50% -8%, var(--bgGlow), rgba(0, 0, 0, 0) 70%),
+      var(--bg);
+    background-attachment: fixed;
+    min-height: 100vh;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .3s;
+  }
+  button { font-family: inherit; }
+  h1, h2, h3, h4 { margin: 0; letter-spacing: -.3px; }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 15px 0; }
+
+  /* ===================== 상단 ===================== */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 6px 2px 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .moon-badge {
+    width: 42px; height: 42px; border-radius: 14px; flex: 0 0 auto;
+    display: grid; place-items: center; font-size: 21px;
+    background: linear-gradient(160deg, var(--coralSoft), var(--goldSoft));
+    border: 1px solid var(--line);
+    box-shadow: var(--shadowSoft);
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; line-height: 1.2; }
+  .sync-line {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11.5px; color: var(--muted); margin-top: 3px; font-weight: 600;
+  }
+  .dot-status {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex: 0 0 auto;
+  }
+  .dot-status.ok { background: #5aa77f; box-shadow: 0 0 0 3px rgba(90, 167, 127, .16); }
+  .dot-status.busy { background: var(--gold); animation: pulse 1s infinite; }
+  .dot-status.off { background: #c98e6a; }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
+
+  .top-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer;
+    display: grid; place-items: center; box-shadow: var(--shadowSoft);
+  }
+  .icon-btn:active { transform: scale(.94); }
+  .icon-btn[hidden] { display: none; }
+
+  /* ===================== 카드 공통 ===================== */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+    padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .card-title h2 { font-size: 15px; font-weight: 800; }
+  .card-title .hint { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+  /* ===================== 히어로(D-day) ===================== */
+  .hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(150deg, var(--card) 0%, var(--coralSoft) 130%);
+    border-color: var(--line);
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -46px; top: -54px;
+    width: 168px; height: 168px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, rgba(255, 255, 255, .75), rgba(255, 255, 255, 0) 68%);
+    pointer-events: none;
+  }
+  :root[data-theme="dark"] .hero::after,
+  :root:not([data-theme="light"]) .hero::after { background: radial-gradient(circle at 38% 38%, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 68%); }
+  .hero-eyebrow {
+    font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: -.2px;
+  }
+  .hero-dday {
+    font-size: clamp(34px, 10.5vw, 46px); font-weight: 900; letter-spacing: -1.8px;
+    line-height: 1.08; margin: 8px 0 2px; color: var(--coralInk);
+  }
+  .hero-title { font-size: 14px; font-weight: 800; letter-spacing: -.3px; }
+  .hero-sub { font-size: 12.5px; color: var(--muted); margin-top: 5px; line-height: 1.5; font-weight: 600; }
+  .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .badge {
+    font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+    letter-spacing: -.2px; border: 1px solid transparent;
+  }
+  .b-coral { background: rgba(227, 125, 104, .17); color: var(--coralInk); }
+  .b-sage { background: var(--sageSoft); color: var(--sageInk); }
+  .b-gold { background: var(--goldSoft); color: var(--gold); }
+  .b-mute { background: var(--soft); color: var(--muted); }
+
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 16px; }
+  .btn {
+    appearance: none; border: 0; border-radius: 15px; padding: 14px 14px;
+    font-size: 14.5px; font-weight: 800; letter-spacing: -.3px; cursor: pointer;
+    transition: transform .1s ease, filter .15s ease; color: var(--ink);
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-coral {
+    background: linear-gradient(180deg, #eb8e79, #dd7159); color: #fff;
+    box-shadow: 0 8px 18px rgba(221, 113, 89, .30);
+  }
+  .btn-sage { background: var(--sageSoft); color: var(--sageInk); }
+  .btn-ghost { background: var(--soft); color: var(--ink); }
+  .btn.sm { padding: 10px 13px; font-size: 13px; border-radius: 12px; }
+  .btn[disabled] { opacity: .45; pointer-events: none; }
+
+  /* ===================== 캘린더 ===================== */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head h2 { font-size: 16px; font-weight: 800; }
+  .cal-nav { display: flex; gap: 6px; align-items: center; }
+  .cal-nav .icon-btn { width: 34px; height: 34px; font-size: 18px; border-radius: 11px; }
+  /* '오늘' 버튼이 PC 처럼 넓은 화면에서 '오 / 늘' 두 줄로 깨지지 않게 */
+  .cal-nav #calToday { white-space: nowrap; min-width: 44px; line-height: 1; padding: 0 6px; }
+  .cal-week {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+    margin-bottom: 4px; text-align: center;
+    font-size: 11px; font-weight: 700; color: var(--muted);
+  }
+  .cal-week span:first-child { color: #d2685c; }
+  .cal-week span:last-child { color: #5a86b8; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .day {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; aspect-ratio: 1 / 1;
+    border: 0; background: transparent; border-radius: 13px; padding: 0;
+    font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+    transition: transform .08s;
+  }
+  .day:active { transform: scale(.93); }
+  .day.is-empty { visibility: hidden; }
+  .day .dn { line-height: 1; }
+  .day.is-sun { color: #cf6559; }
+  .day.is-sat { color: #5b83b0; }
+  .day.is-period { background: var(--coralSoft); color: var(--coralInk); font-weight: 800; }
+  .day.is-expected {
+    color: var(--coralInk); border: 1.5px dashed var(--coral);
+  }
+  .day.is-fertile { background: var(--sageSoft); color: var(--sageInk); }
+  .day.is-ovulation { box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .day.is-today { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .day .marks { display: flex; gap: 3px; align-items: center; height: 6px; }
+  .day .mdot { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); opacity: .4; }
+  .day .mstar { font-size: 8px; line-height: 1; color: var(--gold); }
+  .day.is-period .mdot { background: var(--coralInk); opacity: .8; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+    font-size: 11px; color: var(--muted); font-weight: 600;
+  }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .legend .l-period { background: var(--coralSoft); box-shadow: inset 0 0 0 1.5px var(--coral); }
+  .legend .l-expected { background: transparent; border: 1.5px dashed var(--coral); }
+  .legend .l-fertile { background: var(--sageSoft); box-shadow: inset 0 0 0 1px var(--sage); }
+  .legend .l-ovu { background: transparent; box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .legend .l-log { background: var(--muted); width: 5px; height: 5px; border-radius: 50%; }
+  .cal-note {
+    margin: 12px 0 0; font-size: 12px; color: var(--muted); font-weight: 600;
+    line-height: 1.5; background: var(--soft); border-radius: 12px; padding: 10px 12px;
+  }
+
+  /* ===================== 한 줄 메모 ===================== */
+  .note-form { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+  .seg {
+    display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; flex: 0 0 auto;
+  }
+  .seg button {
+    border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 800;
+    padding: 7px 10px; border-radius: 9px; cursor: pointer;
+  }
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadowSoft); }
+  .note-form input[type="text"] {
+    flex: 1 1 160px; min-width: 0; border: 1px solid var(--line); background: var(--card);
+    color: var(--ink); border-radius: 12px; padding: 11px 12px; font-size: 13.5px; font-family: inherit;
+  }
+  .note-form input::placeholder { color: var(--muted); }
+  .note-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .note-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px;
+    background: var(--soft); border-radius: 14px;
+  }
+  .note-body { flex: 1 1 auto; min-width: 0; }
+  .note-text { font-size: 13px; font-weight: 600; line-height: 1.45; word-break: break-word; }
+  .note-meta { font-size: 10.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .who {
+    font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 8px; flex: 0 0 auto;
+    background: var(--coralSoft); color: var(--coralInk);
+  }
+  .who.b { background: var(--sageSoft); color: var(--sageInk); }
+  .del-btn {
+    border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700;
+    cursor: pointer; padding: 4px 2px; flex: 0 0 auto;
+  }
+  .del-btn.danger { color: #d0483a; }
+  .empty-text { font-size: 12.5px; color: var(--muted); font-weight: 600; margin: 10px 0 0; line-height: 1.6; }
+
+  /* ===================== 통계 ===================== */
+  .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: var(--soft); border-radius: 14px; padding: 12px 10px; text-align: center; }
+  .stat b { display: block; font-size: 17px; font-weight: 900; letter-spacing: -.6px; }
+  .stat small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 3px; }
+  .history { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+  .history li {
+    display: flex; align-items: center; gap: 8px; padding: 9px 2px;
+    border-top: 1px solid var(--line); font-size: 12.5px;
+  }
+  .history li:first-child { border-top: 0; }
+  .history .h-main { flex: 1 1 auto; min-width: 0; }
+  .history .h-date { font-weight: 800; }
+  .history .h-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+
+  /* ===================== 배너 ===================== */
+  .banner {
+    background: var(--goldSoft); border: 1px solid rgba(201, 154, 69, .35);
+    border-radius: 16px; padding: 13px 14px; margin-bottom: 14px;
+  }
+  .banner p { margin: 0 0 10px; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+  .banner .row { display: flex; gap: 8px; }
+
+  /* ===================== 바텀시트 / 모달 ===================== */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(30, 20, 16, .38);
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 40;
+    backdrop-filter: blur(2px);
+  }
+  .backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .sheet {
+    position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 102%);
+    width: min(560px, 100%); max-height: 90vh; overflow-y: auto;
+    background: var(--card); border-radius: 26px 26px 0 0; z-index: 50;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: 0 -14px 40px rgba(60, 40, 30, .18);
+    transition: transform .26s cubic-bezier(.2, .8, .25, 1);
+  }
+  .sheet.open { transform: translate(-50%, 0); }
+  .grip { width: 40px; height: 4px; border-radius: 99px; background: var(--line); margin: 4px auto 12px; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .sheet-head h3 { font-size: 16px; font-weight: 900; }
+  .sheet-status { font-size: 12px; color: var(--muted); font-weight: 700; margin: 4px 0 14px; }
+  .sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .section-label {
+    font-size: 11.5px; font-weight: 800; color: var(--muted); margin: 0 0 8px;
+    letter-spacing: -.2px; display: block;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 16px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    border-radius: 999px; padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .chip.on { background: var(--sageSoft); border-color: var(--sage); color: var(--sageInk); }
+  textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+    color: var(--ink); padding: 12px; font-size: 13.5px; font-family: inherit; resize: vertical;
+    line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+  .sheet-foot { display: flex; gap: 8px; margin-top: 16px; }
+  .sheet-foot .btn { flex: 1 1 auto; }
+
+  .modal {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -46%) scale(.97);
+    width: min(540px, calc(100% - 24px)); max-height: 88vh; overflow-y: auto;
+    background: var(--card); border-radius: 24px; z-index: 50; padding: 20px;
+    box-shadow: 0 24px 60px rgba(40, 25, 18, .3); opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+  .modal h2 { font-size: 17px; font-weight: 900; margin-bottom: 4px; }
+  .modal .sub { font-size: 12px; color: var(--muted); font-weight: 600; margin: 0 0 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+  .field input {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    color: var(--ink); padding: 11px 12px; font-size: 14px; font-family: inherit;
+  }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .divider { height: 1px; background: var(--line); margin: 18px 0; }
+  .info-line { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.6; margin: 8px 0 0; word-break: break-all; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1 1 auto; }
+
+  /* ===================== 잠금 화면 ===================== */
+  .lock {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+    background: radial-gradient(700px 420px at 50% 8%, var(--bgGlow), var(--bg) 75%);
+    padding: 20px;
+  }
+  .lock[hidden] { display: none; }
+  .lock-card { width: min(340px, 100%); text-align: center; }
+  .lock-moon {
+    width: 70px; height: 70px; margin: 0 auto 14px; border-radius: 24px; font-size: 34px;
+    display: grid; place-items: center;
+    background: linear-gradient(150deg, var(--coralSoft), var(--goldSoft));
+    border: 1px solid var(--line); box-shadow: var(--shadow);
+  }
+  .lock-card h2 { font-size: 19px; font-weight: 900; }
+  .lock-card p { font-size: 12.5px; color: var(--muted); font-weight: 700; margin: 8px 0 18px; min-height: 18px; }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 22px; }
+  .pin-dots i {
+    width: 13px; height: 13px; border-radius: 50%; background: transparent;
+    border: 1.5px solid var(--line); transition: all .15s;
+  }
+  .pin-dots i.on { background: var(--coral); border-color: var(--coral); transform: scale(1.1); }
+  .pin-dots.shake { animation: shake .3s; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) }
+    75% { transform: translateX(6px) }
+  }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .key {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    height: 58px; border-radius: 18px; font-size: 20px; font-weight: 700; cursor: pointer;
+    box-shadow: var(--shadowSoft);
+  }
+  .key:active { transform: scale(.95); background: var(--soft); }
+  .remember {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px;
+    color: var(--muted); font-weight: 700; cursor: pointer;
+  }
+  .remember input { accent-color: var(--coral); width: 15px; height: 15px; }
+
+  /* ===================== 토스트 ===================== */
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px);
+    background: rgba(45, 33, 27, .95); color: #fff; font-size: 13px; font-weight: 700;
+    padding: 12px 18px; border-radius: 14px; z-index: 90; opacity: 0;
+    pointer-events: none; transition: opacity .2s, transform .2s;
+    max-width: calc(100% - 40px); text-align: center; line-height: 1.4;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .foot { text-align: center; font-size: 11px; color: var(--muted); font-weight: 600; padding: 6px 0 4px; }
+
+  /* ===================== 면책 · 변동폭 · 용량 ===================== */
+  .disclaimer {
+    margin: 2px 2px 14px; padding: 11px 13px; border-radius: 14px;
+    background: var(--soft); color: var(--muted); font-size: 11.5px;
+    font-weight: 600; line-height: 1.6; letter-spacing: -.2px;
+  }
+  .stat-range {
+    margin: 9px 0 0; font-size: 11.5px; font-weight: 800; color: var(--coralInk);
+    background: var(--coralSoft); border-radius: 10px; padding: 8px 10px; letter-spacing: -.2px;
+  }
+  .stat-range[hidden] { display: none; }
+  .usage { margin: 8px 0 0; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .usage b { color: var(--ink); }
+  .usage-bar {
+    height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 6px;
+  }
+  .usage-bar i { display: block; height: 100%; background: var(--sage); border-radius: 99px; }
+
+  /* ===================== PC 반응형 ===================== */
+  @media (min-width: 900px) {
+    .wrap { max-width: 980px; padding-top: 22px; }
+    .grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; align-items: start; }
+    .col { display: grid; gap: 0; }
+    .card { margin-bottom: 14px; }
+    .hero-dday { font-size: 50px; }
+    .day { font-size: 14.5px; border-radius: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  /* iOS 는 16px 미만 입력창에서 화면을 확대하므로 모바일에서만 키움 */
+  @media (max-width: 480px) {
+    .note-form input[type="text"], .field input, textarea { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="moon-badge">🌙</div>
+      <div>
+        <h1 id="appTitle">달빛 노트</h1>
+        <div class="sync-line"><span class="dot-status" id="syncDot"></span><span id="syncLine">로컬 모드</span></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btnTheme" title="테마 바꾸기" aria-label="테마 바꾸기">◐</button>
+      <button class="icon-btn" id="btnLock" title="잠그기" aria-label="잠그기" hidden>🔒</button>
+      <button class="icon-btn" id="btnSettings" title="설정" aria-label="설정">⚙️</button>
+    </div>
+  </header>
+
+  <div class="banner" id="importBanner" hidden>
+    <p>이 기기에만 저장된 기록이 <b id="importCount">0</b>건 있어요. 클라우드로 올리면 두 사람이 같은 기록을 함께 볼 수 있어요.</p>
+    <div class="row">
+      <button class="btn sm btn-coral" id="importYes">올리기</button>
+      <button class="btn sm btn-ghost" id="importNo">나중에</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <!-- ===== 오늘 상태 ===== -->
+      <section class="card hero" id="heroCard">
+        <div class="hero-eyebrow" id="heroEyebrow">오늘</div>
+        <div class="hero-dday" id="heroDday">—</div>
+        <div class="hero-title" id="heroTitle">첫 기록을 남겨 주세요</div>
+        <div class="hero-sub" id="heroSub">아래 버튼이나 캘린더에서 날짜를 눌러 기록할 수 있어요.</div>
+        <div class="badge-row" id="heroBadges"></div>
+        <div class="quick">
+          <button class="btn btn-coral" id="btnStartToday">오늘 생리 시작</button>
+          <button class="btn btn-ghost" id="btnEndToday">오늘 생리 끝</button>
+        </div>
+      </section>
+
+      <!-- ===== 캘린더 ===== -->
+      <section class="card">
+        <div class="cal-head">
+          <h2 id="calTitle">2026년 12월</h2>
+          <div class="cal-nav">
+            <button class="icon-btn" id="calPrev" aria-label="이전 달">‹</button>
+            <button class="icon-btn" id="calToday" aria-label="이번 달" style="font-size:11px;font-weight:800">오늘</button>
+            <button class="icon-btn" id="calNext" aria-label="다음 달">›</button>
+          </div>
+        </div>
+        <div class="cal-week"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend">
+          <span><i class="l-period"></i>생리</span>
+          <span><i class="l-expected"></i>예정일</span>
+          <span><i class="l-fertile"></i>가임기</span>
+          <span><i class="l-ovu"></i>배란</span>
+          <span><i class="l-log"></i>기록</span>
+        </div>
+        <p class="cal-note" id="calInsight">기록이 쌓이면 가임기·배란일 예측이 더 정확해져요.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <!-- ===== 한 줄 배려 메모 ===== -->
+      <section class="card">
+        <div class="card-title">
+          <h2>한 줄 배려 메모</h2>
+          <span class="hint">서로에게 남기는 말</span>
+        </div>
+        <div class="note-form">
+          <div class="seg" id="noteAuthorSeg"></div>
+          <input type="text" id="noteInput" maxlength="140" placeholder="예: 핫팩 챙겨갈게!" enterkeyhint="send">
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn sm btn-coral" id="noteAdd">남기기</button>
+        </div>
+        <ul class="note-list" id="noteList"></ul>
+        <p class="empty-text" id="noteEmpty">아직 남긴 메모가 없어요. 한 줄이면 충분해요.</p>
+      </section>
+
+      <!-- ===== 통계 & 이력 ===== -->
+      <section class="card">
+        <div class="card-title">
+          <h2>기록 &amp; 통계</h2>
+          <span class="hint" id="statHint">최근 6회 기준</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><b id="statCycle">28일</b><small>평균 주기</small></div>
+          <div class="stat"><b id="statPeriod">5일</b><small>생리 기간</small></div>
+          <div class="stat"><b id="statCount">0회</b><small>기록</small></div>
+        </div>
+        <p class="stat-range" id="statRange" hidden></p>
+        <ul class="history" id="historyList"></ul>
+        <p class="empty-text" id="historyEmpty">기록이 없어요. "오늘 생리 시작"을 누르면 시작돼요.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- 의학적 오해를 막는 고정 안내 (캘린더·통계 아래 공통) -->
+  <p class="disclaimer" id="disclaimer">예측일·가임기는 입력된 기록 기반의 참고용 계산이며, 피임·임신 판단 등 의학적 용도로 사용할 수 없습니다.</p>
+
+  <p class="foot"><span id="footName">달빛 노트</span> · 우리 둘만 보는 기록</p>
+</div>
+
+<!-- ===================== 날짜 시트 ===================== -->
+<div class="backdrop" id="dayBackdrop"></div>
+<div class="sheet" id="daySheet" role="dialog" aria-modal="true" aria-labelledby="sheetDate">
+  <div class="grip"></div>
+  <div class="sheet-head">
+    <h3 id="sheetDate">12월 15일 (화)</h3>
+    <button class="icon-btn" id="sheetClose" aria-label="닫기" style="width:32px;height:32px;border-radius:10px">✕</button>
+  </div>
+  <p class="sheet-status" id="sheetStatus"></p>
+  <div class="sheet-actions" id="sheetActions"></div>
+
+  <span class="section-label">컨디션</span>
+  <div class="chips" id="sheetChips"></div>
+
+  <span class="section-label">메모</span>
+  <textarea id="sheetMemo" rows="3" maxlength="500" placeholder="오늘 몸 상태나 하고 싶은 말을 적어두세요"></textarea>
+
+  <div class="sheet-foot">
+    <button class="btn btn-ghost" id="sheetClear">기록 지우기</button>
+    <button class="btn btn-coral" id="sheetSave">저장</button>
+  </div>
+</div>
+
+<!-- ===================== 설정 모달 ===================== -->
+<div class="backdrop" id="settingsBackdrop"></div>
+<div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-label="설정">
+  <h2>설정</h2>
+  <p class="sub">주기 값과 동기화를 관리해요.</p>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="setCycle">평균 주기(일)</label>
+      <input type="number" id="setCycle" min="21" max="45" inputmode="numeric">
+    </div>
+    <div class="field">
+      <label for="setPeriod">평균 생리 기간(일)</label>
+      <input type="number" id="setPeriod" min="1" max="14" inputmode="numeric">
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="setNameA">첫 번째 이름</label>
+      <input type="text" id="setNameA" maxlength="12" placeholder="파트너 A">
+    </div>
+    <div class="field">
+      <label for="setNameB">두 번째 이름</label>
+      <input type="text" id="setNameB" maxlength="12" placeholder="파트너 B">
+    </div>
+  </div>
+  <div class="field">
+    <label for="setAppName">앱 표시 이름 (탭 제목·홈화면)</label>
+    <input type="text" id="setAppName" maxlength="20" placeholder="달빛 노트">
+  </div>
+  <p class="info-line">기본값은 프라이버시를 배려한 중립 이름이에요. 탭 제목과 홈화면 이름에 쓰입니다.</p>
+  <div class="btn-row">
+    <button class="btn sm btn-coral" id="setSaveBasic">저장</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2 style="font-size:15px">4자리 PIN 잠금</h2>
+  <p class="sub" id="pinStateText">아직 설정하지 않았어요.</p>
+  <div class="field">
+    <label for="setPin">새 PIN (숫자 4자리)</label>
+    <input type="password" id="setPin" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="••••">
+  </div>
+  <p class="info-line">PIN 을 5번 틀리면 5분간 잠깁니다. '이 기기에서 기억'은 PIN 대신 이 기기 전용 열쇠(토큰)를 저장하고, PIN 을 바꾸면 기존 열쇠는 모두 무효가 됩니다.</p>
+  <div class="btn-row">
+    <button class="btn sm btn-coral" id="setPinSave">PIN 설정</button>
+    <button class="btn sm btn-ghost" id="setPinClear">PIN 해제</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <h2 style="font-size:15px">클라우드 동기화</h2>
+  <p class="sub">Google Apps Script 웹앱 주소를 넣으면 두 폰이 같은 기록을 봐요.</p>
+  <div class="field">
+    <label for="setUrl">웹앱 URL (.../exec)</label>
+    <input type="url" id="setUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="btn-row">
+    <button class="btn sm btn-coral" id="setConnect">연결 &amp; 테스트</button>
+    <button class="btn sm btn-ghost" id="setDisconnect">연결 해제</button>
+  </div>
+  <p class="info-line" id="setSyncInfo">지금은 이 기기(로컬)에만 저장되고 있어요.</p>
+
+  <div class="divider"></div>
+
+  <h2 style="font-size:15px">데이터</h2>
+  <div class="btn-row" style="margin-top:10px">
+    <button class="btn sm btn-ghost" id="setUploadLocal">이 기기 기록 클라우드로 올리기</button>
+    <button class="btn sm btn-ghost" id="setExport">JSON 내보내기</button>
+  </div>
+  <p class="usage" id="setUsage">저장 용량: 0.0 KB / 100 KB</p>
+  <div class="usage-bar"><i id="setUsageBar" style="width:0%"></i></div>
+  <p class="info-line">화면에는 서버 보관 기준 100KB 를 한도로 보여 줘요. 넘치기 전에 오래된 메모를 정리해 주세요.</p>
+
+  <div class="divider"></div>
+  <div class="btn-row">
+    <button class="btn sm btn-ghost" id="setClose">닫기</button>
+  </div>
+  <p class="info-line">달빛 노트 v1.4 · 기록은 사용자의 기기와 본인 Google 계정에만 저장됩니다.</p>
+</div>
+
+<!-- ===================== 잠금 화면 ===================== -->
+<div class="lock" id="lockScreen" hidden>
+  <div class="lock-card">
+    <div class="lock-moon">🌙</div>
+    <h2 id="lockTitle">달빛 노트</h2>
+    <p id="lockMsg">PIN 4자리를 입력해 주세요</p>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="keypad" id="keypad"></div>
+    <label class="remember"><input type="checkbox" id="rememberPin"> 이 기기에서 기억</label>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:20px;text-align:center">이 앱은 자바스크립트가 필요합니다.</p></noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+   *  CORE · 날짜 계산과 상태 규칙 (DOM 과 무관 · 자동 테스트 대상)
+   * ========================================================================== */
+  /* ==CORE_START== */
+  var Core = (function () {
+    var DAY = 86400000;
+    var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function isYmd(s) {
+      if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+      var p = s.split('-');
+      var y = +p[0], mo = +p[1], d = +p[2];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+      var dt = new Date(Date.UTC(y, mo - 1, d));
+      return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+    }
+    function toNum(s) { var p = s.split('-'); return Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / DAY); }
+    function fromNum(n) {
+      var d = new Date(n * DAY);
+      return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    }
+    function addDays(s, n) { return fromNum(toNum(s) + n); }
+    function diffDays(a, b) { return toNum(b) - toNum(a); }
+    function weekday(s) { return new Date(toNum(s) * DAY).getUTCDay(); }
+    function ymAdd(ym, n) {
+      var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n;
+      var y2 = y + Math.floor(m / 12);
+      var m2 = ((m % 12) + 12) % 12;
+      return y2 + '-' + pad(m2 + 1);
+    }
+    function daysInMonth(ym) {
+      return new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).getUTCDate();
+    }
+    function todayYmd(now) {
+      var d = now || new Date();
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+    function clampInt(v, lo, hi, dflt) {
+      var n = Number(v);
+      if (!isFinite(n)) return dflt;
+      n = Math.round(n);
+      return n < lo ? lo : n > hi ? hi : n;
+    }
+    function sum(a) { var t = 0; for (var i = 0; i < a.length; i++) t += a[i]; return t; }
+    function uid() { return 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+    /* 기본 이름은 중립값 — 공개 리포에 실제 이름이 남지 않도록. 설정에서 바꾸면 서버 저장소에만 남는다 */
+    var DEF_NAMES = { a: '파트너 A', b: '파트너 B' };
+    /* 평균 주기 계산·설정의 유효 범위 (앱스 스크립트 CYCLE_MIN_DAYS/MAX_DAYS 와 같아야 한다) */
+    var CYCLE_MIN = 21;
+    var CYCLE_MAX = 45;
+
+    function emptyState() {
+      return {
+        rev: 0,
+        cycles: [], logs: {}, notes: [],
+        settings: { avgCycle: 28, periodLength: 5, appName: '달빛 노트', names: { a: DEF_NAMES.a, b: DEF_NAMES.b } },
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    /* 기기 로컬 검증용 PIN 해시 (평문 PIN 은 어디에도 저장하지 않는다) */
+    function hashPin(pin, salt) {
+      var s = String(salt || '') + '|' + String(pin || '') + '|dalbit';
+      var h1 = 0x811c9dc5, h2 = 0x1f123bb5;
+      for (var r = 0; r < 3; r++) {
+        for (var i = 0; i < s.length; i++) {
+          h1 = (h1 ^ s.charCodeAt(i)) >>> 0;
+          h1 = Math.imul(h1, 16777619) >>> 0;
+          h2 = (h2 + s.charCodeAt(i) * (i + 7)) >>> 0;
+          h2 = Math.imul(h2 ^ (h2 >>> 13), 2654435761) >>> 0;
+        }
+        s = h1.toString(36) + h2.toString(36);
+      }
+      return ('0000000' + h1.toString(16)).slice(-8) + ('0000000' + h2.toString(16)).slice(-8);
+    }
+
+    /* 백그라운드에 3분 이상 머물렀다 돌아오면 다시 잠근다 */
+    var RELOCK_MS = 3 * 60 * 1000;
+    function shouldRelock(hiddenSince, nowMs) {
+      if (!hiddenSince) return false;
+      var now = nowMs || Date.now();
+      return now - hiddenSince >= RELOCK_MS;
+    }
+
+    /* 저장 용량: JSON 길이(byte 근사) / 서버 한도 100KB */
+    function usage(state) {
+      var bytes = 0;
+      try { bytes = JSON.stringify(state || {}).length; } catch (e) { bytes = 0; }
+      var limit = 100 * 1024;
+      return {
+        bytes: bytes,
+        kb: Math.round(bytes / 102.4) / 10,
+        limitKb: 100,
+        percent: Math.min(100, Math.round((bytes / limit) * 1000) / 10)
+      };
+    }
+
+    function normalize(raw) {
+      var src = raw && typeof raw === 'object' ? raw : {};
+      var s = src.settings && typeof src.settings === 'object' ? src.settings : {};
+      var names = s.names && typeof s.names === 'object' ? s.names : {};
+      var out = {
+        rev: Math.max(0, Math.floor(Number(src.rev) || 0)),
+        cycles: [], logs: {}, notes: [],
+        settings: {
+          avgCycle: clampInt(s.avgCycle, CYCLE_MIN, CYCLE_MAX, 28),
+          periodLength: clampInt(s.periodLength, 1, 14, 5),
+          appName: String(s.appName || '').trim().slice(0, 20) || '달빛 노트',
+          names: {
+            a: String(names.a || DEF_NAMES.a).slice(0, 12),
+            b: String(names.b || DEF_NAMES.b).slice(0, 12)
+          }
+        },
+        updated_at: src.updated_at || new Date().toISOString()
+      };
+      if (/^\d{4}$/.test(String(s.pin || ''))) out.settings.pin = String(s.pin);
+
+      var seen = {};
+      (Array.isArray(src.cycles) ? src.cycles : []).forEach(function (c) {
+        if (!c || !isYmd(c.start) || seen[c.start]) return;
+        seen[c.start] = 1;
+        out.cycles.push({
+          id: c.id || uid(),
+          start: c.start,
+          end: c.end && isYmd(c.end) && c.end >= c.start ? c.end : null,
+          created_at: c.created_at || new Date().toISOString(),
+          updated_at: String(c.updated_at || c.created_at || '')
+        });
+      });
+      out.cycles.sort(function (a, b) { return toNum(a.start) - toNum(b.start); });
+
+      var logs = src.logs && typeof src.logs === 'object' ? src.logs : {};
+      Object.keys(logs).forEach(function (d) {
+        if (!isYmd(d)) return;
+        var v = logs[d] || {};
+        var syms = [];
+        (Array.isArray(v.symptoms) ? v.symptoms : []).forEach(function (x) {
+          var sx = String(x || '').slice(0, 16);
+          if (sx && syms.indexOf(sx) === -1 && syms.length < 10) syms.push(sx);
+        });
+        var memo = String(v.memo || '').slice(0, 500);
+        if (syms.length || memo) out.logs[d] = { symptoms: syms, memo: memo, updated_at: String(v.updated_at || '') };
+      });
+
+      (Array.isArray(src.notes) ? src.notes : []).forEach(function (n) {
+        if (!n) return;
+        var text = String(n.text || '').slice(0, 140).trim();
+        if (!text) return;
+        out.notes.push({
+          id: n.id || uid(),
+          author: String(n.author || out.settings.names.a).slice(0, 20),
+          text: text,
+          created_at: n.created_at || new Date().toISOString(),
+          updated_at: String(n.updated_at || n.created_at || '')
+        });
+      });
+      out.notes.sort(function (a, b) {
+        return a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
+      });
+      return out;
+    }
+
+    /* ---- 오늘 기준 전체 계산 ---- */
+    function analyze(state, today) {
+      var st = normalize(state);
+      today = isYmd(today) ? today : todayYmd();
+      var s = st.settings;
+      var periodLen = s.periodLength;
+      var cycles = st.cycles.map(function (c) { return { id: c.id, start: c.start, end: c.end }; });
+      var tn = toNum(today);
+
+      var lengths = [];
+      for (var i = 1; i < cycles.length; i++) {
+        var d = diffDays(cycles[i - 1].start, cycles[i].start);
+        // 21~45일만 "주기"로 인정한다 (그 밖은 입력 오타·건너뛴 기록으로 보고 평균에서 뺀다)
+        if (d >= CYCLE_MIN && d <= CYCLE_MAX) lengths.push(d);
+      }
+      var recent = lengths.slice(-6);
+      var obsCycle = recent.length ? Math.round(sum(recent) / recent.length) : null;
+
+      // 주기 변동폭 (최단~최장). 차이가 7일 이상이면 '불규칙'으로 표시한다
+      var minCycle = null, maxCycle = null;
+      recent.forEach(function (d) {
+        if (minCycle === null || d < minCycle) minCycle = d;
+        if (maxCycle === null || d > maxCycle) maxCycle = d;
+      });
+      var cycleSpread = minCycle !== null && maxCycle !== null ? maxCycle - minCycle : null;
+      var irregular = cycleSpread !== null && recent.length >= 2 && cycleSpread >= 7;
+
+      var durs = [];
+      cycles.forEach(function (c) {
+        if (!c.end) return;
+        var dd = diffDays(c.start, c.end) + 1;
+        if (dd >= 1 && dd <= 14) durs.push(dd);
+      });
+      var obsPeriod = durs.length ? Math.round(sum(durs.slice(-6)) / Math.min(6, durs.length)) : null;
+
+      var effCycle = obsCycle || s.avgCycle;
+
+      var actualPeriods = cycles.map(function (c) {
+        return { id: c.id, start: c.start, end: c.end || addDays(c.start, periodLen - 1), estimated: !c.end };
+      });
+
+      var predictions = [];
+      var anchor = cycles.length ? cycles[cycles.length - 1].start : null;
+      if (anchor) {
+        // 마지막 기록이 오래전이어도(예: 1년 넘게 미기록) 오늘 근처의 예측이 반드시 나오도록
+        // 오늘 + 약 1년 뒤까지, 최대 200주기까지만 계산한다.
+        for (var k = 1; k <= 200; k++) {
+          var ps = addDays(anchor, effCycle * k);
+          if (toNum(ps) > tn + 400) break;
+          var pe = addDays(ps, periodLen - 1);
+          if (toNum(pe) < tn - 90) continue; // 너무 오래된 예측은 달력에서 제외
+          predictions.push({ start: ps, end: pe });
+        }
+      }
+
+      var starts = cycles.map(function (c) { return c.start; })
+        .concat(predictions.map(function (p) { return p.start; }));
+      starts.sort();
+      var ovulations = starts.map(function (S0) { return addDays(S0, -14); });
+      var fertileWindows = starts.map(function (S0) { return [addDays(S0, -19), addDays(S0, -13)]; });
+
+      var onPeriod = null, periodDay = null;
+      actualPeriods.forEach(function (p) {
+        if (tn >= toNum(p.start) && tn <= toNum(p.end)) {
+          onPeriod = p;
+          periodDay = diffDays(p.start, today) + 1;
+        }
+      });
+
+      var expectedNow = null;
+      if (!onPeriod) {
+        predictions.forEach(function (p) {
+          if (tn >= toNum(p.start) && tn <= toNum(p.end)) expectedNow = p;
+        });
+      }
+
+      var nextStart = null;
+      predictions.forEach(function (p) {
+        if (!nextStart && toNum(p.start) > tn) nextStart = p.start;
+      });
+
+      var overdue = null;
+      var lastStart = cycles.length ? cycles[cycles.length - 1].start : null;
+      if (!onPeriod) {
+        predictions.forEach(function (p) {
+          if (tn > toNum(p.end) && (!lastStart || toNum(p.start) > toNum(lastStart))) {
+            overdue = { start: p.start, days: diffDays(p.start, today) };
+          }
+        });
+      }
+
+      var unclosed = null;
+      if (cycles.length) {
+        var last = cycles[cycles.length - 1];
+        if (!last.end && tn > toNum(addDays(last.start, periodLen))) unclosed = last;
+      }
+
+      var status;
+      if (onPeriod) status = { kind: 'period', day: periodDay, days: 0 };
+      else if (expectedNow) status = { kind: 'expected', day: 0, days: diffDays(expectedNow.start, today) };
+      else if (overdue) status = { kind: 'overdue', day: 0, days: overdue.days };
+      else if (nextStart && cycles.length) status = { kind: 'waiting', day: 0, days: diffDays(today, nextStart), nextStart: nextStart };
+      else status = { kind: 'empty', day: 0, days: null };
+
+      return {
+        today: today, settings: s, cycles: cycles,
+        actualPeriods: actualPeriods, predictions: predictions,
+        ovulations: ovulations, fertileWindows: fertileWindows, starts: starts,
+        periodLen: periodLen, effCycle: effCycle, obsCycle: obsCycle, obsPeriod: obsPeriod,
+        minCycle: minCycle, maxCycle: maxCycle, cycleSpread: cycleSpread, irregular: irregular,
+        recentCount: recent.length,
+        onPeriod: onPeriod, periodDay: periodDay, expectedNow: expectedNow,
+        nextStart: nextStart, overdue: overdue, unclosed: unclosed,
+        status: status
+      };
+    }
+
+    /* ---- 하루 정보 ---- */
+    function dayInfo(model, ymd) {
+      var t = toNum(ymd);
+      var res = { period: '', fertile: false, ovulation: false, predicted: false, safe: true };
+      (model.actualPeriods || []).forEach(function (p) {
+        if (t >= toNum(p.start) && t <= toNum(p.end)) { res.period = 'actual'; res.predicted = false; }
+      });
+      if (!res.period) {
+        (model.predictions || []).forEach(function (p) {
+          if (t >= toNum(p.start) && t <= toNum(p.end)) { res.period = 'expected'; res.predicted = true; }
+        });
+      }
+      (model.ovulations || []).forEach(function (o) { if (toNum(o) === t) res.ovulation = true; });
+      (model.fertileWindows || []).forEach(function (w) {
+        if (t >= toNum(w[0]) && t <= toNum(w[1])) res.fertile = true;
+      });
+      res.safe = !res.period && !res.fertile;
+      return res;
+    }
+
+    /* ---- 상태 변경 (서버 apps_script.gs 의 applyAction_ 와 같은 규칙) ---- */
+    function apply(stateIn, action, payload) {
+      var st = normalize(stateIn);
+      var p = payload || {};
+      var now = new Date().toISOString();
+      // 미래 날짜 차단 기준: 이 기기의 오늘 (서버는 자기 오늘(KST)로 한 번 더 막는다)
+      var today = isYmd(p.today) ? p.today : todayYmd();
+      function future(s) { return isYmd(s) && s > today; }
+      /* 주기 목록에 기준일(today) 이후 날짜가 하나라도 있는지 — v1.4 import_state 검사 */
+      function hasFutureCycle(cycles, base) {
+        var list = Array.isArray(cycles) ? cycles : [];
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i];
+          if (!c) continue;
+          if (isYmd(c.start) && c.start > base) return true;
+          if (isYmd(c.end) && c.end > base) return true;
+        }
+        return false;
+      }
+
+      switch (action) {
+        case 'add_cycle': {
+          var start = String(p.start || '');
+          if (!isYmd(start)) return { ok: false, error: 'bad_date' };
+          if (future(start)) return { ok: false, error: 'future_date_not_allowed' };
+          var end = p.end && isYmd(String(p.end)) && String(p.end) >= start ? String(p.end) : null;
+          if (end && future(end)) return { ok: false, error: 'future_date_not_allowed' };
+          var found = null;
+          st.cycles.forEach(function (c) { if (c.start === start) found = c; });
+          if (found) { if (end) found.end = end; found.updated_at = now; }
+          else st.cycles.push({ id: p.id || uid(), start: start, end: end, created_at: now, updated_at: now });
+          break;
+        }
+        case 'end_cycle': {
+          var date = String(p.date || '');
+          if (!isYmd(date)) return { ok: false, error: 'bad_date' };
+          if (future(date)) return { ok: false, error: 'future_date_not_allowed' };
+          var target = null;
+          if (p.id) st.cycles.forEach(function (c) { if (c.id === p.id) target = c; });
+          if (!target) {
+            var cands = st.cycles.filter(function (c) { return c.start <= date; })
+              .sort(function (a, b) { return a.start < b.start ? 1 : -1; });
+            for (var i = 0; i < cands.length; i++) {
+              if (!cands[i].end || cands[i].end >= date) { target = cands[i]; break; }
+            }
+          }
+          if (!target) return { ok: false, error: 'no_cycle' };
+          target.end = date < target.start ? target.start : date;
+          target.updated_at = now;
+          break;
+        }
+        case 'delete_cycle':
+          if (!p.id) return { ok: false, error: 'bad_request' };
+          st.cycles = st.cycles.filter(function (c) { return c.id !== p.id; });
+          break;
+        case 'save_log': {
+          var day = String(p.date || '');
+          if (!isYmd(day)) return { ok: false, error: 'bad_date' };
+          var syms = [];
+          (Array.isArray(p.symptoms) ? p.symptoms : []).forEach(function (x) {
+            var sx = String(x || '').slice(0, 16);
+            if (sx && syms.indexOf(sx) === -1 && syms.length < 10) syms.push(sx);
+          });
+          var memo = String(p.memo || '').slice(0, 500).trim();
+          if (!syms.length && !memo) delete st.logs[day];
+          else st.logs[day] = { symptoms: syms, memo: memo, updated_at: now };
+          break;
+        }
+        case 'add_note': {
+          var text = String(p.text || '').slice(0, 140).trim();
+          if (!text) return { ok: false, error: 'empty' };
+          st.notes.unshift({
+            id: p.id || uid(),
+            author: String(p.author || st.settings.names.a).slice(0, 20),
+            text: text,
+            created_at: now,
+            updated_at: now
+          });
+          break;
+        }
+        case 'delete_note':
+          if (!p.id) return { ok: false, error: 'bad_request' };
+          st.notes = st.notes.filter(function (n) { return n.id !== p.id; });
+          break;
+        case 'save_settings':
+          if (p.avgCycle !== undefined) st.settings.avgCycle = clampInt(p.avgCycle, CYCLE_MIN, CYCLE_MAX, st.settings.avgCycle);
+          if (p.periodLength !== undefined) st.settings.periodLength = clampInt(p.periodLength, 1, 14, st.settings.periodLength);
+          if (p.appName !== undefined) {
+            var an = String(p.appName || '').trim().slice(0, 20);
+            if (an) st.settings.appName = an;
+          }
+          if (p.names && typeof p.names === 'object') {
+            if (p.names.a) st.settings.names.a = String(p.names.a).slice(0, 12);
+            if (p.names.b) st.settings.names.b = String(p.names.b).slice(0, 12);
+          }
+          break;
+        case 'set_pin': {
+          var pin = String(p.new_pin || '');
+          if (pin && !/^\d{4}$/.test(pin)) return { ok: false, error: 'bad_pin' };
+          if (pin) st.settings.pin = pin;
+          else delete st.settings.pin;
+          break;
+        }
+        case 'import_state': {
+          /* v1.4: 올리는 주기에 오늘 이후 날짜가 있으면 통째로 거부한다 (서버 applyAction_ 와 같은 규칙).
+             예전 기기에 남아 있던 미래 생리 기록이 서버에 쌓이지 않게 한다. logs(미래 일정 메모)는 허용. */
+          var incoming = normalize(p.state || {});
+          if (hasFutureCycle(incoming.cycles, today)) return { ok: false, error: 'future_date_not_allowed' };
+          return { ok: true, state: incoming };
+        }
+        default:
+          return { ok: false, error: 'unknown_action' };
+      }
+      st.updated_at = now;
+      return { ok: true, state: normalize(st) };
+    }
+
+    return {
+      DAY: DAY, WD: WD,
+      DEF_NAMES: DEF_NAMES,
+      CYCLE_MIN: CYCLE_MIN, CYCLE_MAX: CYCLE_MAX,
+      pad: pad, isYmd: isYmd, toNum: toNum, fromNum: fromNum, addDays: addDays,
+      diffDays: diffDays, weekday: weekday, ymAdd: ymAdd, daysInMonth: daysInMonth,
+      todayYmd: todayYmd, clampInt: clampInt, uid: uid, sum: sum,
+      emptyState: emptyState, normalize: normalize, analyze: analyze, dayInfo: dayInfo, apply: apply,
+      hashPin: hashPin, usage: usage, shouldRelock: shouldRelock, RELOCK_MS: RELOCK_MS
+    };
+  })();
+  /* ==CORE_END== */
+
+  /* ==========================================================================
+   *  앱 상태
+   * ========================================================================== */
+  var LS_STATE = 'dalbit.state.v1';
+  var LS_CFG = 'dalbit.cfg.v1';
+  var LS_PENDING = 'dalbit.pending.v1';
+  var SYMPTOMS = ['복통', '두통', '피로', '붓기', '요통', '예민', '기분 좋음', '단 거 당김', '식욕 증가', '불면', '메스꺼움', '어지러움'];
+  var DEFAULT_CFG = { url: '', token: '', pinHash: '', salt: '', remember: false, theme: 'auto', pinSet: null };
+
+  var S = {
+    state: Core.emptyState(),
+    model: null,
+    cfg: Object.assign({}, DEFAULT_CFG),
+    cloud: false,
+    unlocked: false,
+    pinSet: false,
+    viewMonth: '',
+    sheetDate: null,
+    draft: { symptoms: [], memo: '' },
+    pending: [],
+    flushing: false,
+    pinBuf: '',
+    sessionPin: '',
+    author: '',
+    pendingLocal: null,
+    refreshTimer: null,
+    hiddenAt: 0,
+    lockUntil: 0
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function safeJson(s, dflt) { try { return JSON.parse(s); } catch (e) { return dflt; } }
+
+  /* ==========================================================================
+   *  인증 · '이 기기에서 기억'은 PIN 평문이 아니라 서버 세션 토큰으로
+   * ========================================================================== */
+  function authNow() {
+    if (S.sessionPin) return { pin: S.sessionPin };
+    if (S.cfg.token) return { token: S.cfg.token };
+    return { pin: '' };
+  }
+  /* PIN 도 기기 토큰도 없는 상태 — 잠금 중에는 서버에 아무것도 보내지 않는다(실패 횟수 보호) */
+  function hasAuth() { return !!(S.sessionPin || S.cfg.token); }
+  function lockedOut() { return S.pinSet && !hasAuth(); }
+  function tokenQuery() {
+    return S.cfg.token ? 'token=' + encodeURIComponent(S.cfg.token) : '';
+  }
+  /* GET 주소에는 이 기기 세션 토큰만 싣는다. PIN 은 절대 URL 에 넣지 않는다 (v1.2)
+     주소창·방문 기록·리퍼러·프록시 로그에 PIN 이 남지 않게 하려는 것으로,
+     PIN 확인·잠금 해제·첫 조회는 apiAuth/apiPull 로 POST 본문에서만 보낸다. */
+  function getUrl(extra) {
+    var url = trimUrl(S.cfg.url);
+    var qs = [];
+    var tk = tokenQuery();
+    if (tk) qs.push(tk);
+    if (extra) qs.push(extra);
+    qs.push('t=' + Date.now());
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + qs.join('&');
+  }
+  function withAuth(obj) {
+    var o = Object.assign({}, obj || {});
+    var a = authNow();
+    if (a.token) o.token = a.token;
+    else o.pin = a.pin;
+    return o;
+  }
+  function makeSalt() {
+    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+  function deviceSalt() {
+    if (!S.cfg.salt) { S.cfg.salt = makeSalt(); saveCfg(); }
+    return S.cfg.salt;
+  }
+  /* 오프라인에서도 PIN 을 확인할 수 있게 기기별 salt 해시만 둔다 (평문 없음) */
+  function hashPin(pin) { return Core.hashPin(pin, deviceSalt()); }
+  function localPinOk(pin) {
+    if (S.cfg.token && S.cfg.pinHash) return hashPin(pin) === S.cfg.pinHash;
+    if (S.state.settings.pin) return String(pin) === String(S.state.settings.pin);
+    return false;
+  }
+  function hasLocalPin() {
+    return !!(S.cfg.token && S.cfg.pinHash) || !!S.state.settings.pin;
+  }
+  function lockText(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return '시도가 너무 많아요 · ' + (m ? m + '분 ' + r + '초' : r + '초') + ' 후에 다시 시도해 주세요';
+  }
+
+  /* ==========================================================================
+   *  저장 (localStorage)
+   * ========================================================================== */
+  function loadCfg() {
+    var c = safeJson(localStorage.getItem(LS_CFG) || '{}', {});
+    var cfg = Object.assign({}, DEFAULT_CFG, c && typeof c === 'object' ? c : {});
+    if (!cfg.salt) cfg.salt = makeSalt();
+    // 예전 버전은 PIN 평문을 저장했다 → 해시만 남기고 평문은 즉시 지운다
+    if (cfg.pin) {
+      if (!cfg.pinHash) cfg.pinHash = Core.hashPin(cfg.pin, cfg.salt);
+      cfg.pin = '';
+    }
+    delete cfg.pin;
+    return cfg;
+  }
+  function saveCfg() {
+    try { localStorage.setItem(LS_CFG, JSON.stringify(S.cfg)); } catch (e) {}
+  }
+  function loadLocalState() {
+    try {
+      var raw = localStorage.getItem(LS_STATE);
+      if (raw) return Core.normalize(JSON.parse(raw));
+    } catch (e) {}
+    return Core.emptyState();
+  }
+  function saveLocalState() {
+    try { localStorage.setItem(LS_STATE, JSON.stringify(S.state)); } catch (e) {}
+  }
+  function loadPending() {
+    var arr = safeJson(localStorage.getItem(LS_PENDING) || '[]', []);
+    S.pending = Array.isArray(arr) ? arr.filter(function (o) { return o && o.action; }) : [];
+  }
+  function savePending() {
+    try { localStorage.setItem(LS_PENDING, JSON.stringify(S.pending)); } catch (e) {}
+  }
+
+  /* ==========================================================================
+   *  서버 통신
+   * ========================================================================== */
+  function trimUrl(u) { return String(u || '').trim().replace(/\/+$/, ''); }
+
+  function apiGet() {
+    var url = trimUrl(S.cfg.url);
+    if (!url) return Promise.reject(new Error('웹앱 URL이 없어요'));
+    return fetch(getUrl(), { method: 'GET', redirect: 'follow', cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function (txt) {
+        var data = safeJson(txt, null);
+        if (!data) throw new Error('응답을 읽을 수 없어요');
+        return data;
+      })
+      .catch(function (err) {
+        return jsonpGet().catch(function () { throw err; });
+      });
+  }
+
+  /* JSONP 폴백도 토큰만 싣는다 (CORS 응답을 못 읽는 환경용) */
+  function jsonpGet() {
+    return new Promise(function (resolve, reject) {
+      var url = trimUrl(S.cfg.url);
+      if (!url) { reject(new Error('웹앱 URL이 없어요')); return; }
+      var cb = 'dalbitCb' + Math.floor(Math.random() * 1e9);
+      var script = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () { finish(new Error('시간 초과')); }, 15000);
+
+      function finish(err, data) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+        if (script.parentNode) script.parentNode.removeChild(script);
+        if (err) reject(err); else resolve(data);
+      }
+      window[cb] = function (data) { finish(null, data); };
+      script.onerror = function () { finish(new Error('스크립트 로드 실패')); };
+      script.src = getUrl('callback=' + cb);
+      document.head.appendChild(script);
+    });
+  }
+
+  function apiPost(payload) {
+    var url = trimUrl(S.cfg.url);
+    if (!url) return Promise.reject(new Error('웹앱 URL이 없어요'));
+    return fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.text();
+    }).then(function (txt) {
+      var data = safeJson(txt, null);
+      if (!data) throw new Error('응답을 읽을 수 없어요');
+      return data;
+    });
+  }
+
+  /* PIN 확인(=잠금 해제) 은 POST 본문으로만 보낸다 → PIN 이 주소에 남지 않는다 */
+  function apiAuth(pin, issueToken) {
+    var body = { action: 'auth', pin: String(pin || '') };
+    if (issueToken) body.issue_token = 1;
+    return apiPost(body);
+  }
+
+  /* 상태 조회: 기기 토큰이 있으면 GET, 이번 세션 PIN 만 있으면 POST(get_state), 둘 다 없으면 프로브 GET */
+  function apiPull() {
+    if (S.cfg.token) return apiGet();
+    if (S.sessionPin) return apiPost({ action: 'get_state', pin: S.sessionPin });
+    return apiGet();
+  }
+
+  function blindPost(payload) {
+    var url = trimUrl(S.cfg.url);
+    return fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+  }
+
+  function absorb(res) {
+    if (res && res.state) {
+      S.state = Core.normalize(res.state);
+      saveLocalState();
+    }
+    if (res && res.pin_set !== undefined) {
+      S.pinSet = !!res.pin_set;
+      S.cfg.pinSet = !!res.pin_set;
+      saveCfg();
+    }
+    // 이 기기 기억 = 서버가 발급한 세션 토큰 (PIN 평문 저장 없음)
+    if (res && res.sessionToken) {
+      S.cfg.token = res.sessionToken;
+      saveCfg();
+    }
+    S.model = Core.analyze(S.state);
+    render();
+  }
+
+  /* ==========================================================================
+   *  변경 + 동기화
+   * ========================================================================== */
+  function mutate(action, payload) {
+    var res = Core.apply(S.state, action, payload);
+    if (!res.ok) { toast('저장할 수 없어요 (' + res.error + ')'); return false; }
+    S.state = res.state;
+    saveLocalState();
+    S.model = Core.analyze(S.state);
+    render();
+    if (S.cloud) {
+      S.pending.push({ action: action, payload: payload });
+      savePending();
+      flush();
+    }
+    return true;
+  }
+
+  function flush() {
+    if (!S.cloud || S.flushing || !S.pending.length) return;
+    if (lockedOut()) { setSync('PIN 필요', 'off'); return; }
+    S.flushing = true;
+    setSync('동기화 중…', 'busy');
+    var op = S.pending[0];
+    op.tries = op.tries || 0;
+    // baseRev: 내가 마지막으로 본 서버 버전. 서버가 다르면 conflict 로 최신 상태를 돌려준다
+    var body = withAuth(Object.assign({ action: op.action, baseRev: Number(S.state.rev) || 0 }, op.payload || {}));
+
+    apiPost(body).then(function (res) {
+      if (res && res.ok === false) {
+        if (res.error === 'pin_required' || res.error === 'pin_locked') {
+          // 아직 서버에 반영되지 않았으므로 큐에 그대로 두고, 잠금 해제 후 다시 보낸다
+          S.flushing = false;
+          S.pinSet = true;
+          S.cfg.pinSet = true;
+          if (res.error === 'pin_locked') {
+            setSync('PIN 잠금', 'off');
+            showLock(lockText(res.retry_after));
+            startLockCountdown(Date.now() + (Number(res.retry_after) || 0) * 1000);
+          } else {
+            // 이 기기 토큰이 더 이상 유효하지 않다 (PIN 변경 등) → PIN 을 다시 받는다
+            S.cfg.token = '';
+            S.cfg.pinHash = '';
+            S.sessionPin = '';
+            saveCfg();
+            setSync('PIN 필요', 'off');
+            showLock('PIN을 다시 입력해 주세요');
+          }
+          return;
+        }
+        if (res.error === 'future_date_not_allowed') {
+          // 서버가 미래 날짜를 거부함(기기 날짜가 서버 날짜보다 앞선 경우 등) → 이 작업만 버리고 알린다
+          S.pending.shift();
+          savePending();
+          S.flushing = false;
+          toast('오늘 이후 날짜는 생리 시작/종료로 기록할 수 없어요');
+          setSync('저장 안 됨 · 날짜 확인', 'off');
+          flush();
+          return;
+        }
+        if (res.error === 'busy' && (op.busyTries || 0) < 5) {
+          // 서버 락을 못 잡았다(fail-closed busy) → 이 작업은 큐에 그대로 두고 잠시 뒤 다시 보낸다
+          op.busyTries = (op.busyTries || 0) + 1;
+          S.flushing = false;
+          setSync('다른 기기가 저장 중 · 잠시 후 다시', 'busy');
+          setTimeout(flush, 3000 * op.busyTries);
+          return;
+        }
+        if (res.error === 'conflict' && op.tries < 3) {
+          // 다른 기기가 먼저 저장했다 → 서버 최신 상태를 먼저 반영하고 같은 작업을 다시 시도
+          op.tries++;
+          if (res.state) {
+            S.state = Core.normalize(res.state);
+            saveLocalState();
+            S.model = Core.analyze(S.state);
+            render();
+          }
+          S.flushing = false;
+          setSync('다른 기기 기록 반영 후 재시도', 'busy');
+          flush(); // 같은 작업을 최신 상태 위에서 다시 보낸다 (최대 3회)
+          return;
+        }
+        S.pending.shift(); savePending(); S.flushing = false;
+        toast('저장 실패: ' + res.error);
+        setSync('동기화 오류', 'off');
+        flush();
+        return;
+      }
+      S.pending.shift(); savePending();
+      if (res && res.state) {
+        S.state = Core.normalize(res.state);
+        saveLocalState();
+        S.model = Core.analyze(S.state);
+        render();
+      }
+      S.flushing = false;
+      setSync('동기화됨', 'ok');
+      if (S.pending.length) flush();
+    }).catch(function () {
+      // 응답을 못 읽어도(CORS) 요청은 서버에 도착할 수 있음 → blind POST 후 다음 조회에서 확인
+      blindPost(body).then(function () {
+        S.pending.shift(); savePending();
+        S.flushing = false;
+        setSync('동기화 지연 · 곧 반영', 'off');
+        setTimeout(refresh, 4000);
+      }).catch(function () {
+        S.flushing = false;
+        setSync('오프라인 · 저장됨', 'off');
+        setTimeout(function () { if (navigator.onLine !== false) flush(); }, 12000);
+      });
+    });
+  }
+
+  function refresh() {
+    if (!S.cloud || S.pending.length || S.flushing) return;
+    if (lockedOut()) return; // 잠금 중 자동 조회는 PIN 실패 횟수만 축내므로 쉰다
+    apiPull().then(function (res) {
+      if (!res || !res.ok) {
+        if (res && res.error === 'pin_required') {
+          S.cfg.token = ''; // 무효가 된 기기 토큰은 버린다
+          S.sessionPin = '';
+          S.pinSet = true;
+          saveCfg();
+          setSync('PIN 필요', 'off');
+          return;
+        }
+        if (res && res.error === 'pin_locked') {
+          S.pinSet = true;
+          saveCfg();
+          setSync('PIN 잠금', 'off');
+          return;
+        }
+        if (res && res.error === 'state_corrupted') {
+          // 서버 저장소를 읽지 못했다 — 자동 저장이 일어나지 않게 기다리기만 한다
+          setSync('서버 기록 읽기 오류 · 이 기기 기록 사용', 'off');
+          return;
+        }
+        return;
+      }
+      if (res.state) {
+        var before = JSON.stringify(S.state);
+        S.state = Core.normalize(res.state);
+        saveLocalState();
+        S.model = Core.analyze(S.state);
+        if (JSON.stringify(S.state) !== before) render();
+      }
+      setTimeSync();
+    }).catch(function () {
+      setSync('오프라인 · 이 기기 기록 사용 중', 'off');
+    });
+  }
+
+  function setTimeSync() {
+    var d = new Date();
+    setSync('동기화됨 · ' + Core.pad(d.getHours()) + ':' + Core.pad(d.getMinutes()), 'ok');
+  }
+
+  function setSync(text, kind) {
+    var line = $('syncLine');
+    var dot = $('syncDot');
+    if (!line || !dot) return;
+    line.textContent = text;
+    dot.className = 'dot-status' + (kind ? ' ' + kind : '');
+  }
+
+  /* ==========================================================================
+   *  렌더링
+   * ========================================================================== */
+  function fmtKo(ymd) {
+    if (!Core.isYmd(ymd)) return '';
+    return (+ymd.slice(5, 7)) + '월 ' + (+ymd.slice(8, 10)) + '일 (' + Core.WD[Core.weekday(ymd)] + ')';
+  }
+  function fmtShort(ymd) {
+    if (!Core.isYmd(ymd)) return '';
+    return (+ymd.slice(5, 7)) + '/' + (+ymd.slice(8, 10));
+  }
+  function fmtStamp(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + Core.pad(d.getHours()) + ':' + Core.pad(d.getMinutes());
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function render() {
+    S.model = Core.analyze(S.state, Core.todayYmd());
+    renderAppName();
+    renderHero();
+    renderCalendar();
+    renderInsight();
+    renderNotes();
+    renderStats();
+    renderLockButton();
+    renderAuthorSeg();
+  }
+
+  /* 탭 제목·홈화면 이름은 설정값(기본 '달빛 노트')을 따른다 — 민감 단어 노출 없음 */
+  function renderAppName() {
+    var name = (S.state.settings && S.state.settings.appName) || '달빛 노트';
+    $('appTitle').textContent = name;
+    $('lockTitle').textContent = name;
+    $('footName').textContent = name;
+    document.title = name;
+  }
+
+  function renderHero() {
+    var m = S.model, info = Core.dayInfo(m, m.today), st = m.status;
+    var dday = '—', title = '', sub = '';
+
+    $('heroEyebrow').textContent = '오늘 · ' + fmtKo(m.today);
+
+    if (st.kind === 'period') {
+      dday = '생리 ' + st.day + '일차';
+      title = '지금 생리 중이에요';
+      if (m.onPeriod.start === m.today) sub = '오늘 시작으로 기록했어요';
+      else if (m.onPeriod.estimated) sub = fmtKo(m.onPeriod.start) + ' 시작 · 기간 기록이 없어 ' + m.periodLen + '일로 보고 있어요';
+      else sub = fmtKo(m.onPeriod.start) + ' 시작 · ' + fmtKo(m.onPeriod.end) + ' 종료';
+    } else if (st.kind === 'expected') {
+      dday = st.days === 0 ? 'D-DAY' : 'D+' + st.days;
+      title = st.days === 0 ? '오늘이 생리 예정일이에요' : '생리 예정일이 지났어요';
+      sub = '시작했다면 아래 "오늘 생리 시작"을 눌러 주세요';
+    } else if (st.kind === 'overdue') {
+      dday = 'D+' + st.days;
+      title = '예정일보다 ' + st.days + '일 늦어지고 있어요';
+      sub = '스트레스·수면·체중 변화로 며칠 늦는 건 흔해요';
+    } else if (st.kind === 'waiting') {
+      dday = 'D-' + st.days;
+      title = '다음 생리까지';
+      sub = fmtKo(st.nextStart) + ' 예정 · 평균 주기 ' + m.effCycle + '일';
+    } else {
+      dday = '—';
+      title = '첫 기록을 남겨 주세요';
+      sub = '아래 버튼이나 캘린더에서 날짜를 눌러 시작일을 기록해요';
+    }
+
+    $('heroDday').textContent = dday;
+    $('heroTitle').textContent = title;
+    $('heroSub').textContent = sub;
+
+    var badges = [];
+    if (info.period === 'actual') badges.push(['b-coral', '생리 중']);
+    if (info.period === 'expected') badges.push(['b-coral', '생리 예정']);
+    if (info.ovulation) badges.push(['b-gold', '배란 예정일']);
+    else if (info.fertile) badges.push(['b-sage', '가임기']);
+    if (info.safe && m.cycles.length) badges.push(['b-mute', '예측 가임기 외']);
+    if (m.unclosed) badges.push(['b-mute', '종료 기록 없음']);
+
+    $('heroBadges').innerHTML = badges.map(function (b) {
+      return '<span class="badge ' + b[0] + '">' + esc(b[1]) + '</span>';
+    }).join('');
+
+    var onPeriodNow = info.period === 'actual';
+    var startBtn = $('btnStartToday');
+    if (onPeriodNow) {
+      startBtn.textContent = '생리 중';
+      startBtn.disabled = true;
+    } else {
+      startBtn.textContent = '오늘 생리 시작';
+      startBtn.disabled = false;
+    }
+    $('btnEndToday').disabled = !m.cycles.length;
+  }
+
+  function renderCalendar() {
+    var m = S.model;
+    if (!S.viewMonth) S.viewMonth = m.today.slice(0, 7);
+    var ym = S.viewMonth;
+    $('calTitle').textContent = (+ym.slice(0, 4)) + '년 ' + (+ym.slice(5, 7)) + '월';
+
+    var lead = Core.weekday(ym + '-01');
+    var dim = Core.daysInMonth(ym);
+    var html = '';
+    for (var i = 0; i < lead; i++) html += '<div class="day is-empty"></div>';
+
+    for (var d = 1; d <= dim; d++) {
+      var ymd = ym + '-' + Core.pad(d);
+      var info = Core.dayInfo(m, ymd);
+      var wd = Core.weekday(ymd);
+      var cls = ['day'];
+      if (info.period === 'actual') cls.push('is-period');
+      else if (info.period === 'expected') cls.push('is-expected');
+      else if (info.fertile) cls.push('is-fertile');
+      if (info.ovulation) cls.push('is-ovulation');
+      if (ymd === m.today) cls.push('is-today');
+      if (wd === 0) cls.push('is-sun');
+      if (wd === 6) cls.push('is-sat');
+
+      var log = S.state.logs[ymd];
+      var marks = '';
+      if (info.ovulation) marks += '<span class="mstar">✦</span>';
+      if (log) marks += '<span class="mdot"></span>';
+
+      html += '<button type="button" class="' + cls.join(' ') + '" data-date="' + ymd + '" aria-label="' +
+        fmtKo(ymd) + '">' + '<span class="dn">' + d + '</span>' +
+        '<span class="marks">' + marks + '</span></button>';
+    }
+    $('calGrid').innerHTML = html;
+  }
+
+  function renderInsight() {
+    var m = S.model;
+    var tn = Core.toNum(m.today);
+    var nextOvu = null, nextWin = null;
+    m.ovulations.forEach(function (o) { if (!nextOvu && Core.toNum(o) >= tn) nextOvu = o; });
+    m.fertileWindows.forEach(function (w) { if (!nextWin && Core.toNum(w[1]) >= tn) nextWin = w; });
+
+    var parts = [];
+    if (nextOvu) parts.push('배란 예상 ' + fmtKo(nextOvu));
+    if (nextWin) parts.push('가임기 ' + fmtShort(nextWin[0]) + '~' + fmtShort(nextWin[1]));
+    if (m.obsCycle) parts.push('관측 주기 ' + m.obsCycle + '일');
+    else if (m.cycles.length) parts.push('설정 주기 ' + m.settings.avgCycle + '일 기준');
+
+    $('calInsight').textContent = parts.length
+      ? parts.join(' · ')
+      : '기록이 쌓이면 가임기·배란일 예측이 더 정확해져요.';
+  }
+
+  function renderAuthorSeg() {
+    var names = S.state.settings.names;
+    if (!S.author || (S.author !== names.a && S.author !== names.b)) S.author = names.a;
+    var seg = $('noteAuthorSeg');
+    seg.innerHTML = '';
+    [names.a, names.b].forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = n;
+      if (n === S.author) b.className = 'on';
+      b.addEventListener('click', function () {
+        S.author = n;
+        renderAuthorSeg();
+      });
+      seg.appendChild(b);
+    });
+  }
+
+  function renderNotes() {
+    var list = $('noteList');
+    var notes = S.state.notes || [];
+    list.innerHTML = notes.slice(0, 12).map(function (n) {
+      var cls = n.author === S.state.settings.names.b ? 'who b' : 'who';
+      return '<li class="note-item" data-id="' + esc(n.id) + '">' +
+        '<span class="' + cls + '">' + esc(n.author) + '</span>' +
+        '<div class="note-body">' +
+          '<div class="note-text">' + esc(n.text) + '</div>' +
+          '<div class="note-meta">' + esc(fmtStamp(n.created_at)) + '</div>' +
+        '</div>' +
+        '<button type="button" class="del-btn" data-del-note="' + esc(n.id) + '">삭제</button>' +
+        '</li>';
+    }).join('');
+    $('noteEmpty').hidden = notes.length > 0;
+  }
+
+  function renderStats() {
+    var m = S.model;
+    $('statCycle').textContent = (m.obsCycle || m.settings.avgCycle) + '일';
+    $('statPeriod').textContent = (m.obsPeriod || m.settings.periodLength) + '일';
+    $('statCount').textContent = m.cycles.length + '회';
+    $('statHint').textContent = m.obsCycle ? '최근 ' + m.recentCount + '회 평균' : '설정값 기준';
+
+    // 주기 변동폭 (최단~최장, 차이 7일 이상이면 불규칙)
+    var range = $('statRange');
+    if (m.recentCount >= 2 && m.minCycle !== null) {
+      range.hidden = false;
+      range.textContent = '주기 변동폭: ' + m.minCycle + '~' + m.maxCycle + '일' + (m.irregular ? ' (불규칙)' : '');
+    } else {
+      range.hidden = true;
+      range.textContent = '';
+    }
+
+    var asc = m.cycles.slice();
+    var rows = asc.slice().reverse().map(function (c, idx) {
+      var prev = asc[asc.length - 2 - idx];
+      var dur = c.end ? Core.diffDays(c.start, c.end) + 1 : null;
+      var gap = prev ? Core.diffDays(prev.start, c.start) : null;
+      var bits = [];
+      bits.push(dur ? dur + '일' : '기간 미기록');
+      if (gap) bits.push('주기 ' + gap + '일');
+      return '<li data-id="' + esc(c.id) + '">' +
+        '<div class="h-main">' +
+          '<div class="h-date">' + esc(fmtShort(c.start)) + ' ~ ' + (c.end ? esc(fmtShort(c.end)) : '—') + '</div>' +
+          '<div class="h-sub">' + esc(bits.join(' · ')) + '</div>' +
+        '</div>' +
+        '<button type="button" class="del-btn" data-del-cycle="' + esc(c.id) + '">삭제</button>' +
+        '</li>';
+    });
+    $('historyList').innerHTML = rows.join('');
+    $('historyEmpty').hidden = m.cycles.length > 0;
+  }
+
+  function renderLockButton() {
+    $('btnLock').hidden = !S.pinSet;
+  }
+
+  /* ==========================================================================
+   *  날짜 시트
+   * ========================================================================== */
+  function openSheet(ymd) {
+    S.sheetDate = ymd;
+    var log = S.state.logs[ymd] || { symptoms: [], memo: '' };
+    S.draft = { symptoms: (log.symptoms || []).slice(), memo: log.memo || '' };
+
+    $('sheetDate').textContent = fmtKo(ymd);
+    $('sheetStatus').textContent = sheetStatusText(ymd);
+    $('sheetMemo').value = S.draft.memo;
+    renderChips();
+    renderSheetActions();
+    $('dayBackdrop').classList.add('open');
+    $('daySheet').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSheet() {
+    $('dayBackdrop').classList.remove('open');
+    $('daySheet').classList.remove('open');
+    if (!$('settingsModal').classList.contains('open')) document.body.style.overflow = '';
+    S.sheetDate = null;
+  }
+
+  function sheetStatusText(ymd) {
+    var m = S.model;
+    var info = Core.dayInfo(m, ymd);
+    var bits = [];
+    if (info.period === 'actual') {
+      var p = null;
+      m.actualPeriods.forEach(function (x) {
+        if (Core.toNum(ymd) >= Core.toNum(x.start) && Core.toNum(ymd) <= Core.toNum(x.end)) p = x;
+      });
+      if (p) bits.push('생리 ' + (Core.diffDays(p.start, ymd) + 1) + '일차' + (p.estimated ? ' (예상)' : ''));
+    } else if (info.period === 'expected') bits.push('생리 예정일');
+    if (info.ovulation) bits.push('배란 예정일');
+    else if (info.fertile) bits.push('가임기');
+    if (!bits.length) bits.push('가임기 외 (예측 참고)');
+    if (S.state.logs[ymd]) bits.push('기록 있음');
+    return bits.join(' · ');
+  }
+
+  function renderChips() {
+    var wrap = $('sheetChips');
+    wrap.innerHTML = '';
+    SYMPTOMS.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (S.draft.symptoms.indexOf(s) >= 0 ? ' on' : '');
+      b.textContent = s;
+      b.addEventListener('click', function () {
+        var i = S.draft.symptoms.indexOf(s);
+        if (i >= 0) S.draft.symptoms.splice(i, 1);
+        else S.draft.symptoms.push(s);
+        b.classList.toggle('on');
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderSheetActions() {
+    var ymd = S.sheetDate;
+    if (!ymd) return;
+    var cycles = S.state.cycles;
+    var starting = null, containing = null;
+    cycles.forEach(function (c) {
+      if (c.start === ymd) starting = c;
+      if (c.start <= ymd && (!c.end || c.end >= ymd)) {
+        if (!containing || c.start > containing.start) containing = c;
+      }
+    });
+
+    var acts = [];
+    var isFuture = Core.toNum(ymd) > Core.toNum(Core.todayYmd());
+    if (isFuture) {
+      // 미래 날짜에는 생리 시작·종료를 남길 수 없다 (오타·실수 방지 · 입력 가이드)
+      acts.push({ key: 'none', label: '미래 날짜 · 생리 시작/종료는 오늘까지', cls: 'btn-ghost', disabled: true });
+    } else {
+      // 이미 생리 기간에 들어 있는 날에는 새 시작을 만들지 않는다(중복 시작 방지)
+      if (!starting && !containing) acts.push({ key: 'add', label: '이 날 생리 시작', cls: 'btn-coral' });
+      if (containing && containing.end !== ymd) acts.push({ key: 'end', label: '이 날 생리 끝', cls: 'btn-sage' });
+      if (starting) acts.push({ key: 'del', label: '시작 기록 삭제', cls: 'btn-ghost' });
+      if (!acts.length) acts.push({ key: 'none', label: '생리 기간으로 기록된 날이에요', cls: 'btn-ghost' });
+    }
+
+    var box = $('sheetActions');
+    box.innerHTML = '';
+    acts.forEach(function (a) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn sm ' + a.cls;
+      b.textContent = a.label;
+      if (a.disabled) b.disabled = true;
+      b.addEventListener('click', function () { sheetAction(a.key, ymd, containing); });
+      box.appendChild(b);
+    });
+  }
+
+  function sheetAction(key, ymd, containing) {
+    if (key === 'none') return;
+    if (key === 'add') {
+      if (mutate('add_cycle', { start: ymd })) { toast(fmtKo(ymd) + ' 생리 시작으로 기록했어요'); closeSheet(); }
+    } else if (key === 'end') {
+      if (mutate('end_cycle', { date: ymd, id: containing ? containing.id : undefined })) {
+        toast(fmtKo(ymd) + ' 생리 종료로 기록했어요'); closeSheet();
+      }
+    } else if (key === 'del') {
+      var c = S.state.cycles.filter(function (x) { return x.start === ymd; })[0];
+      if (c && mutate('delete_cycle', { id: c.id })) { toast('시작 기록을 지웠어요'); closeSheet(); }
+    }
+  }
+
+  function saveSheet() {
+    if (!S.sheetDate) return;
+    var memo = $('sheetMemo').value;
+    var ok = mutate('save_log', { date: S.sheetDate, symptoms: S.draft.symptoms, memo: memo });
+    if (ok) { toast('저장했어요'); closeSheet(); }
+  }
+
+  /* ==========================================================================
+   *  잠금
+   * ========================================================================== */
+  function buildKeypad() {
+    var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+    var html = '';
+    keys.forEach(function (k) {
+      if (k === '') { html += '<span></span>'; return; }
+      html += '<button type="button" class="key" data-key="' + k + '">' + k + '</button>';
+    });
+    $('keypad').innerHTML = html;
+  }
+
+  function renderPinDots() {
+    var dots = $('pinDots').children;
+    for (var i = 0; i < dots.length; i++) {
+      if (i < S.pinBuf.length) dots[i].classList.add('on');
+      else dots[i].classList.remove('on');
+    }
+  }
+
+  function showLock(msg) {
+    S.pinBuf = '';
+    renderPinDots();
+    $('lockMsg').textContent = msg || 'PIN 4자리를 입력해 주세요';
+    $('rememberPin').checked = !!S.cfg.remember;
+    if (typeof renderLockButton === 'function') renderLockButton();
+    $('lockScreen').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function hideLock() {
+    clearLockCountdown();
+    $('lockScreen').hidden = true;
+    S.unlocked = true;
+    document.body.style.overflow = '';
+  }
+
+  function lockNow(msg) {
+    S.unlocked = false;
+    showLock(msg || 'PIN 4자리를 입력해 주세요');
+  }
+
+  /* 서버가 알려준 잠금 남은 시간을 1초마다 보여 준다 */
+  var lockTimer = null;
+  function startLockCountdown(untilMs) {
+    clearLockCountdown();
+    S.lockUntil = Number(untilMs) || 0;
+    if (!S.lockUntil) return;
+    lockTimer = setInterval(function () {
+      var left = Math.round((S.lockUntil - Date.now()) / 1000);
+      if (left <= 0) {
+        clearLockCountdown();
+        $('lockMsg').textContent = '이제 다시 입력할 수 있어요';
+        return;
+      }
+      $('lockMsg').textContent = lockText(left);
+    }, 1000);
+  }
+  function clearLockCountdown() {
+    if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+    S.lockUntil = 0;
+  }
+
+  /* 잠금 해제 성공: 기억 설정이면 PIN 대신 토큰+기기 해시만 남긴다 */
+  function unlockDone(pin, newToken) {
+    S.unlocked = true;
+    S.sessionPin = pin || '';
+    if (S.cfg.remember) {
+      if (newToken) S.cfg.token = newToken;
+      if (pin) S.cfg.pinHash = hashPin(pin);
+    } else {
+      S.cfg.token = '';
+      S.cfg.pinHash = '';
+    }
+    $('rememberPin').checked = !!S.cfg.remember;
+    saveCfg();
+    clearLockCountdown();
+    hideLock();
+  }
+
+  function keyTap(k) {
+    if (k === '⌫') {
+      S.pinBuf = S.pinBuf.slice(0, -1);
+      renderPinDots();
+      return;
+    }
+    if (!/^\d$/.test(k) || S.pinBuf.length >= 4) return;
+    S.pinBuf += k;
+    renderPinDots();
+    if (S.pinBuf.length === 4) {
+      var pin = S.pinBuf;
+      setTimeout(function () { tryUnlock(pin); }, 120);
+    }
+  }
+
+  function lockFail(msg) {
+    S.pinBuf = '';
+    renderPinDots();
+    $('pinDots').classList.add('shake');
+    setTimeout(function () { $('pinDots').classList.remove('shake'); }, 320);
+    $('lockMsg').textContent = msg;
+  }
+
+  function tryUnlock(pin) {
+    if (S.lockUntil && Date.now() < S.lockUntil) {
+      lockFail(lockText(Math.round((S.lockUntil - Date.now()) / 1000)));
+      return;
+    }
+    if (S.cloud) {
+      // issue_token: 이 기기에서 기억을 켜 두었다면 새 세션 토큰을 받아 둔다
+      // PIN 은 본문에만 실린다 (POST action:'auth') → 주소·로그에 남지 않는다
+      apiAuth(pin, S.cfg.remember).then(function (res) {
+        if (res && res.ok) {
+          unlockDone(pin, res.sessionToken || '');
+          absorb(res);
+          setTimeSync();
+          if (S.pending.length) flush();
+          return;
+        }
+        if (res && res.error === 'pin_locked') {
+          startLockCountdown(Date.now() + (Number(res.retry_after) || 0) * 1000);
+          lockFail(lockText(res.retry_after));
+          return;
+        }
+        if (res && res.error === 'pin_required') {
+          var left = Number(res.remaining);
+          lockFail(left > 0 ? 'PIN이 맞지 않아요 · ' + left + '번 더 틀리면 5분 잠금' : 'PIN이 맞지 않아요');
+          return;
+        }
+        lockFail('PIN이 맞지 않아요');
+      }).catch(function () {
+        if (localPinOk(pin)) {
+          unlockDone(pin, '');
+          setSync('오프라인 · 이 기기 기록 사용 중', 'off');
+          toast('오프라인이라 저장된 기록으로 열었어요');
+        } else if (!hasLocalPin()) {
+          hideLock();
+          setSync('오프라인', 'off');
+          toast('오프라인이라 PIN 확인 없이 열었어요');
+        } else {
+          lockFail('오프라인 상태예요 · 기억된 PIN과 달라요');
+        }
+      });
+      return;
+    }
+    if (pin === String(S.state.settings.pin || '')) {
+      hideLock();
+      toast('잠금 해제');
+    } else {
+      lockFail('PIN이 맞지 않아요');
+    }
+  }
+
+  /* ==========================================================================
+   *  설정
+   * ========================================================================== */
+  function openSettings() {
+    var s = S.state.settings;
+    $('setCycle').value = s.avgCycle;
+    $('setPeriod').value = s.periodLength;
+    $('setNameA').value = s.names.a === Core.DEF_NAMES.a ? '' : s.names.a;
+    $('setNameB').value = s.names.b === Core.DEF_NAMES.b ? '' : s.names.b;
+    $('setAppName').value = s.appName || '달빛 노트';
+    $('setUrl').value = S.cfg.url || '';
+    $('setPin').value = '';
+    $('pinStateText').textContent = S.pinSet ? 'PIN이 설정되어 있어요. 바꾸려면 새 PIN을 입력하세요.' : '아직 설정하지 않았어요.';
+    updateUsage();
+    $('setSyncInfo').textContent = S.cfg.url
+      ? '연결됨: ' + S.cfg.url + (S.pinSet ? ' · PIN 사용 중' : '')
+      : '지금은 이 기기(로컬)에만 저장되고 있어요.';
+    $('settingsBackdrop').classList.add('open');
+    $('settingsModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSettings() {
+    $('settingsBackdrop').classList.remove('open');
+    $('settingsModal').classList.remove('open');
+    if (!$('daySheet').classList.contains('open')) document.body.style.overflow = '';
+  }
+
+  function saveBasicSettings() {
+    var ok = mutate('save_settings', {
+      avgCycle: $('setCycle').value,
+      periodLength: $('setPeriod').value,
+      appName: $('setAppName').value,
+      names: { a: $('setNameA').value, b: $('setNameB').value }
+    });
+    if (ok) toast('설정을 저장했어요');
+  }
+
+  /* 저장 용량 (이 기기 상태 크기 / 서버 한도 100KB) */
+  function updateUsage() {
+    var u = Core.usage(S.state);
+    var el = $('setUsage');
+    if (el) el.textContent = '저장 용량: ' + u.kb.toFixed(1) + ' KB / ' + u.limitKb + ' KB (' + u.percent + '%)';
+    var bar = $('setUsageBar');
+    if (bar) bar.style.width = Math.max(2, Math.min(100, u.percent)) + '%';
+  }
+
+  function savePin(newPin) {
+    if (newPin && !/^\d{4}$/.test(newPin)) { toast('숫자 4자리로 입력해 주세요'); return; }
+
+    if (!S.cloud) {
+      var res = Core.apply(S.state, 'set_pin', { new_pin: newPin });
+      if (!res.ok) { toast('PIN을 저장할 수 없어요'); return; }
+      S.state = res.state;
+      saveLocalState();
+      S.pinSet = !!newPin;
+      S.cfg.token = '';
+      S.cfg.pinHash = '';
+      saveCfg();
+      S.model = Core.analyze(S.state);
+      render();
+      $('pinStateText').textContent = newPin ? 'PIN이 설정되어 있어요.' : 'PIN을 해제했어요.';
+      toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요');
+      return;
+    }
+
+    apiPost(withAuth({ action: 'set_pin', new_pin: newPin, issue_token: S.cfg.remember && newPin ? 1 : 0 })).then(function (res) {
+      if (res && res.ok) {
+        S.sessionPin = newPin;
+        S.cfg.pinSet = !!newPin;
+        // PIN 변경/해제 → 서버의 기존 기기 토큰은 전부 무효. 이 기기 몫만 새로 받는다
+        S.cfg.token = res.sessionToken || '';
+        S.cfg.pinHash = S.cfg.remember && newPin ? hashPin(newPin) : '';
+        saveCfg();
+        S.pinSet = !!newPin;
+        if (res.state) absorb(res); else render();
+        $('pinStateText').textContent = newPin ? 'PIN이 설정되어 있어요.' : 'PIN을 해제했어요.';
+        toast(newPin ? 'PIN을 설정했어요' : 'PIN을 해제했어요');
+      } else {
+        toast('PIN 변경 실패: ' + (res && res.error ? res.error : '알 수 없음'));
+      }
+    }).catch(function (e) { toast('PIN 변경 실패: ' + e.message); });
+  }
+
+  function connectCloud() {
+    var url = trimUrl($('setUrl').value);
+    if (!url) { toast('웹앱 URL을 넣어 주세요'); return; }
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/.test(url)) {
+      toast('보통 …/exec 로 끝나요. 그래도 시도해 볼게요');
+    }
+    var localSnap = JSON.parse(JSON.stringify(S.state));
+    S.cfg.url = url;
+    S.cfg.token = '';
+    S.cfg.pinHash = '';
+    S.sessionPin = '';
+    saveCfg();
+    setSync('연결 확인 중…', 'busy');
+
+    apiGet().then(function (res) {
+      if (res && res.ok === false && res.error === 'pin_required') {
+        S.cloud = true;
+        S.pinSet = true;
+        S.cfg.pinSet = true;
+        saveCfg();
+        $('setSyncInfo').textContent = '연결됨 · PIN이 필요한 상태예요';
+        closeSettings();
+        showLock('PIN 4자리를 입력해 주세요');
+        return;
+      }
+      if (!res || !res.ok) throw new Error((res && res.error) || '응답이 올바르지 않아요');
+      S.cloud = true;
+      var emptyCloud = isEmptyState(res.state);
+      absorb(res);
+      closeSettings();
+      if (emptyCloud && !isEmptyState(localSnap)) {
+        S.pendingLocal = localSnap;
+        showImportBanner(localSnap);
+        toast('연결 성공! 이 기기 기록을 올릴 수 있어요');
+      } else {
+        toast('연결 성공! 이제 두 폰이 함께 동기화돼요');
+      }
+      setTimeSync();
+    }).catch(function (e) {
+      S.cloud = false;
+      saveCfg();
+      setSync('로컬 모드', '');
+      $('setSyncInfo').textContent = '연결 실패: ' + (e.message || '알 수 없는 오류') +
+        ' · 배포 설정(모든 사용자/나)과 주소를 확인해 주세요.';
+      toast('연결 실패: ' + (e.message || '오류'));
+    });
+  }
+
+  function disconnectCloud() {
+    S.cfg.url = '';
+    S.cfg.token = '';
+    S.cfg.pinHash = '';
+    S.cfg.pinSet = null;
+    S.sessionPin = '';
+    saveCfg();
+    S.cloud = false;
+    setSync('로컬 모드', '');
+    $('setSyncInfo').textContent = '연결을 끊었어요. 이 기기 기록은 그대로 남아 있어요.';
+    toast('클라우드 연결을 해제했어요');
+  }
+
+  function isEmptyState(st) {
+    if (!st) return true;
+    return !(st.cycles && st.cycles.length) && !(st.notes && st.notes.length) &&
+      !(st.logs && Object.keys(st.logs).length);
+  }
+
+  function showImportBanner(localSt) {
+    var cnt = (localSt.cycles || []).length + (localSt.notes || []).length +
+      Object.keys(localSt.logs || {}).length;
+    $('importCount').textContent = cnt;
+    $('importBanner').hidden = false;
+  }
+
+  function uploadLocal() {
+    if (!S.pendingLocal) return;
+    // v1.3: 업로드도 내가 본 서버 버전(baseRev)을 붙인다 — 오래된 기기가 최신 기록을 덮지 않게
+    var body = withAuth({ action: 'import_state', baseRev: Number(S.state.rev) || 0, state: S.pendingLocal });
+    apiPost(body).then(function (res) {
+      if (res && res.ok) {
+        absorb(res);
+        S.pendingLocal = null;
+        $('importBanner').hidden = true;
+        toast('이 기기 기록을 클라우드에 올렸어요');
+      } else if (res && res.error === 'conflict') {
+        // 다른 기기가 먼저 저장했다 → 최신 상태를 받아 두고, 한 번 더 누르면 올라간다
+        if (res.state) absorb(res);
+        toast('다른 기기에 새 기록이 있어요 · 최신 상태를 받았어요. 한 번 더 눌러 주세요');
+      } else if (res && res.error === 'future_date_not_allowed') {
+        // v1.4: 올리려는 기기 기록에 오늘 이후 생리 날짜가 있다 → 서버가 통째로 거부한다
+        toast('올리지 못했어요: 이 기기 기록에 오늘 이후 생리 날짜가 있어요. 달력에서 그 기록을 지우면 올릴 수 있어요');
+      } else {
+        toast('올리기 실패: ' + (res && res.error));
+      }
+    }).catch(function (e) { toast('올리기 실패: ' + e.message); });
+  }
+
+  function exportJson() {
+    var data = JSON.stringify(S.state, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dalbit-' + Core.todayYmd() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 1500);
+    toast('JSON으로 내보냈어요');
+  }
+
+  /* ==========================================================================
+   *  토스트
+   * ========================================================================== */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  /* ==========================================================================
+   *  테마
+   * ========================================================================== */
+  function applyTheme(mode) {
+    S.cfg.theme = mode || 'auto';
+    var root = document.documentElement;
+    if (S.cfg.theme === 'auto') root.removeAttribute('data-theme');
+    else root.setAttribute('data-theme', S.cfg.theme);
+    saveCfg();
+  }
+  function cycleTheme() {
+    var order = ['auto', 'light', 'dark'];
+    var i = order.indexOf(S.cfg.theme);
+    applyTheme(order[(i + 1) % order.length]);
+    toast('테마: ' + ({ auto: '시스템 설정', light: '라이트', dark: '다크' }[S.cfg.theme]));
+  }
+
+  /* ==========================================================================
+   *  이벤트 연결
+   * ========================================================================== */
+  function bindUI() {
+    $('btnTheme').addEventListener('click', cycleTheme);
+    $('btnSettings').addEventListener('click', openSettings);
+    $('btnLock').addEventListener('click', function () {
+      if (!S.pinSet) { toast('먼저 설정에서 PIN을 만들어 주세요'); return; }
+      lockNow('PIN 4자리를 입력해 주세요');
+    });
+
+    $('btnStartToday').addEventListener('click', function () {
+      var today = Core.todayYmd();
+      if (mutate('add_cycle', { start: today })) { toast('오늘을 생리 시작일로 기록했어요'); }
+    });
+    $('btnEndToday').addEventListener('click', function () {
+      var today = Core.todayYmd();
+      if (!S.state.cycles.length) { toast('먼저 생리 시작일을 기록해 주세요'); return; }
+      if (mutate('end_cycle', { date: today })) { toast('오늘을 생리 종료일로 기록했어요'); }
+    });
+
+    $('calPrev').addEventListener('click', function () {
+      S.viewMonth = Core.ymAdd(S.viewMonth, -1);
+      renderCalendar();
+    });
+    $('calNext').addEventListener('click', function () {
+      S.viewMonth = Core.ymAdd(S.viewMonth, 1);
+      renderCalendar();
+    });
+    $('calToday').addEventListener('click', function () {
+      S.viewMonth = Core.todayYmd().slice(0, 7);
+      renderCalendar();
+    });
+    $('calGrid').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('.day[data-date]') : null;
+      if (btn) openSheet(btn.getAttribute('data-date'));
+    });
+
+    $('sheetClose').addEventListener('click', closeSheet);
+    $('dayBackdrop').addEventListener('click', closeSheet);
+    $('sheetSave').addEventListener('click', saveSheet);
+    $('sheetClear').addEventListener('click', function () {
+      if (!S.sheetDate) return;
+      S.draft.symptoms = [];
+      $('sheetMemo').value = '';
+      renderChips();
+      if (mutate('save_log', { date: S.sheetDate, symptoms: [], memo: '' })) {
+        toast('이 날 기록을 지웠어요');
+        closeSheet();
+      }
+    });
+
+    $('noteAdd').addEventListener('click', addNote);
+    $('noteInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addNote(); }
+    });
+    $('noteList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-del-note]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-del-note');
+      if (armed(btn)) {
+        if (mutate('delete_note', { id: id })) toast('메모를 지웠어요');
+      }
+    });
+
+    $('historyList').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-del-cycle]') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('data-del-cycle');
+      if (armed(btn)) {
+        if (mutate('delete_cycle', { id: id })) toast('기록을 지웠어요');
+      }
+    });
+
+    $('settingsBackdrop').addEventListener('click', closeSettings);
+    $('setClose').addEventListener('click', closeSettings);
+    $('setSaveBasic').addEventListener('click', saveBasicSettings);
+    $('setPinSave').addEventListener('click', function () { savePin($('setPin').value.trim()); });
+    $('setPinClear').addEventListener('click', function () { savePin(''); });
+    $('setConnect').addEventListener('click', connectCloud);
+    $('setDisconnect').addEventListener('click', disconnectCloud);
+    $('setUploadLocal').addEventListener('click', function () {
+      if (!S.cloud) { toast('먼저 클라우드에 연결해 주세요'); return; }
+      S.pendingLocal = JSON.parse(JSON.stringify(S.state));
+      uploadLocal();
+    });
+    $('setExport').addEventListener('click', exportJson);
+
+    $('importYes').addEventListener('click', uploadLocal);
+    $('importNo').addEventListener('click', function () {
+      $('importBanner').hidden = true;
+      S.pendingLocal = null;
+    });
+
+    $('keypad').addEventListener('click', function (e) {
+      var btn = e.target.closest ? e.target.closest('[data-key]') : null;
+      if (btn) keyTap(btn.getAttribute('data-key'));
+    });
+    $('rememberPin').addEventListener('change', function () {
+      S.cfg.remember = $('rememberPin').checked;
+      if (!S.cfg.remember) {
+        S.cfg.token = ''; // 이 기기 기억 해제 → 토큰·해시 삭제
+        S.cfg.pinHash = '';
+      } else if (S.sessionPin) {
+        S.cfg.pinHash = hashPin(S.sessionPin);
+        if (S.cloud) {
+          // PIN 대신 쓸 세션 토큰을 서버에서 받아 둔다 (PIN 은 POST 본문으로)
+          apiAuth(S.sessionPin, true).then(function (res) {
+            if (res && res.ok && res.sessionToken) { S.cfg.token = res.sessionToken; saveCfg(); }
+          }).catch(function () {});
+        }
+      }
+      saveCfg();
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!$('lockScreen').hidden) {
+        if (/^\d$/.test(e.key)) keyTap(e.key);
+        else if (e.key === 'Backspace') keyTap('⌫');
+        else if (e.key === 'Escape' && S.unlocked) $('lockScreen').hidden = true;
+      } else if (e.key === 'Escape') {
+        if ($('daySheet').classList.contains('open')) closeSheet();
+        else if ($('settingsModal').classList.contains('open')) closeSettings();
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        S.hiddenAt = Date.now();
+        return;
+      }
+      var since = S.hiddenAt;
+      S.hiddenAt = 0;
+      // PIN 이 있는데 3분 넘게 백그라운드에 있었다면 자동으로 다시 잠근다
+      if (S.pinSet && S.unlocked && Core.shouldRelock(since)) {
+        lockNow('자리를 비운 사이 잠겼어요 · PIN 4자리를 입력해 주세요');
+        return;
+      }
+      refresh();
+    });
+    window.addEventListener('online', function () { flush(); refresh(); });
+    window.addEventListener('focus', function () { refresh(); });
+  }
+
+  function addNote() {
+    var input = $('noteInput');
+    var text = input.value.trim();
+    if (!text) { toast('한 줄만 적어 주세요'); return; }
+    if (mutate('add_note', { text: text, author: S.author })) {
+      input.value = '';
+      toast('메모를 남겼어요');
+    }
+  }
+
+  function armed(btn) {
+    if (btn.dataset.armed === '1') { btn.dataset.armed = ''; return true; }
+    btn.dataset.armed = '1';
+    var prev = btn.textContent;
+    btn.textContent = '삭제?';
+    btn.classList.add('danger');
+    setTimeout(function () {
+      if (btn.dataset.armed === '1') {
+        btn.dataset.armed = '';
+        btn.textContent = prev;
+        btn.classList.remove('danger');
+      }
+    }, 3000);
+    return false;
+  }
+
+  /* ==========================================================================
+   *  시작
+   * ========================================================================== */
+  function boot() {
+    S.cfg = loadCfg();
+    applyTheme(S.cfg.theme);
+    S.state = loadLocalState();
+    // 서버에서 PIN 을 쓰고 있다면 오프라인으로 열 때도 잠금을 유지한다
+    S.pinSet = !!S.state.settings.pin || !!(S.cfg.url && S.cfg.pinSet);
+    S.sessionPin = ''; // PIN 평문은 들고 있지 않는다 (이 기기 토큰 또는 이번 세션 입력값)
+    S.viewMonth = Core.todayYmd().slice(0, 7);
+    loadPending();
+    bindUI();
+    buildKeypad();
+    $('rememberPin').checked = !!S.cfg.remember;
+    S.model = Core.analyze(S.state);
+    render();
+
+    if (S.cfg.url) {
+      S.cloud = true;
+      setSync('연결 중…', 'busy');
+      apiPull().then(function (res) {
+        if (res && res.ok) {
+          absorb(res);
+          setTimeSync();
+          if (S.pending.length) flush();
+        } else if (res && res.error === 'pin_locked') {
+          S.pinSet = true;
+          setSync('PIN 잠금', 'off');
+          startLockCountdown(Date.now() + (Number(res.retry_after) || 0) * 1000);
+          showLock(lockText(res.retry_after));
+        } else if (res && res.error === 'pin_required') {
+          S.pinSet = true;
+          S.cfg.token = ''; // 더 이상 유효하지 않은 기기 토큰
+          saveCfg();
+          setSync('PIN 필요', 'off');
+          showLock('PIN 4자리를 입력해 주세요');
+        } else {
+          setSync('연결 오류', 'off');
+          unlockLocally();
+        }
+      }).catch(function () {
+        setSync('오프라인 · 이 기기 기록', 'off');
+        unlockLocally();
+      });
+    } else {
+      setSync('로컬 모드 · 이 기기에만', '');
+      unlockLocally();
+    }
+
+    setInterval(function () {
+      if (!document.hidden) refresh();
+    }, 25000);
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    }
+  }
+
+  function unlockLocally() {
+    if (S.pinSet && !S.unlocked) showLock('PIN 4자리를 입력해 주세요');
+    else hideLock();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="달빛 노트">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdf3ea"/>
+      <stop offset="1" stop-color="#f8e0d3"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0.15" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#f0a18b"/>
+      <stop offset="1" stop-color="#d96d52"/>
+    </linearGradient>
+    <mask id="crescent">
+      <rect width="512" height="512" fill="#000"/>
+      <circle cx="246" cy="272" r="140" fill="#fff"/>
+      <circle cx="322" cy="196" r="116" fill="#000"/>
+    </mask>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#moon)" mask="url(#crescent)"/>
+
+  <circle cx="242" cy="330" r="9" fill="#f0a18b" opacity="0.85"/>
+  <circle cx="360" cy="330" r="12" fill="#d9a94f" opacity="0.9"/>
+  <path d="M368 138 L375 158 L395 165 L375 172 L368 192 L361 172 L341 165 L361 158 Z" fill="#d9a94f" opacity="0.95"/>
+  <circle cx="404" cy="228" r="6" fill="#d9a94f" opacity="0.7"/>
+  <circle cx="150" cy="180" r="5" fill="#d9a94f" opacity="0.55"/>
+</svg>
